@@ -27,7 +27,7 @@ type DeliveryQuoteOption = {
   etaMinutesMin: number | null;
   etaMinutesMax: number | null;
   expiresAt: string | Date;
-  partner: { name: string; rating: number | string; supportsCod: boolean };
+  partner: { id: string; name: string; rating: number | string; supportsCod: boolean };
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -387,12 +387,12 @@ export function OrderDetailClient({
               value={order.customerAddress ?? ""}
               onChange={() => setAddressEditVersion(version => version + 1)}
             />
-            <DeliveryAddressFields country={country} locale={locale} initialState={order.delivery?.state ?? ''} initialCity={order.delivery?.city ?? ''} initialDistrict={order.delivery?.area ?? ''} initialDescription={order.delivery?.notes ?? ''} required={order.deliveryMethod !== 'PICKUP' && !order.platformShipment} onLocationChange={() => setAddressEditVersion(version => version + 1)} />
+            <DeliveryAddressFields country={country} locale={locale} initialState={order.delivery?.state ?? ''} initialCity={order.delivery?.city ?? ''} initialDistrict={order.delivery?.area ?? ''} initialDescription={order.delivery?.notes ?? ''} initialShortAddress={order.delivery?.shortAddress ?? ''} required={order.deliveryMethod !== 'PICKUP' && !order.platformShipment} onLocationChange={() => setAddressEditVersion(version => version + 1)} />
             <div className="grid gap-3 sm:grid-cols-2" key={String(addressEditVersion)}>
               <EditField name="deliveryLat" type="number" label={locale === 'ar' ? 'خط عرض التوصيل (اختياري)' : 'Delivery latitude'} value={addressEditVersion > 0 ? '' : String(order.delivery?.lat ?? '')} />
               <EditField name="deliveryLng" type="number" label={locale === 'ar' ? 'خط طول التوصيل (اختياري)' : 'Delivery longitude'} value={addressEditVersion > 0 ? '' : String(order.delivery?.lng ?? '')} />
             </div>
-            <p className="text-xs text-[var(--muted-foreground)]">{locale === 'ar' ? 'عند تغيير المدينة أو الحي أو العنوان، حدّث الإحداثيات أو اتركها فارغة لإعادة تحديد الموقع قبل طلب عروض الشحن.' : 'When the address changes, update the coordinates or leave them blank until the delivery location is verified again.'}</p>
+            <p className="text-xs text-[var(--muted-foreground)]">{locale === 'ar' ? 'عند تغيير المدينة أو الحي أو العنوان، حدّث الإحداثيات أو اتركها فارغة لإعادة تحديد الموقع قبل اختيار شركة الشحن.' : 'When the address changes, update the coordinates or leave them blank until the delivery location is verified again.'}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <EditField
                 name="deliveryFee"
@@ -717,7 +717,7 @@ export function OrderDetailClient({
               ) : !order.delivery?.city?.trim() || !order.delivery?.area?.trim() || !(order.delivery?.address || order.customerAddress)?.trim() ? (
                 <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
                   {locale === "ar"
-                    ? "أكمل المدينة والحي والعنوان التفصيلي لطلب عرض توصيل. الموقع على الخريطة اختياري."
+                    ? "أكمل المدينة والحي والعنوان التفصيلي لاختيار شركة الشحن. الموقع على الخريطة اختياري."
                     : "Complete the city, district and delivery address. Map location is optional."}
                 </p>
               ) : order.paymentMethod !== "CASH" && !(country === 'SA' && order.payment?.status === 'COMPLETED') ? (
@@ -738,10 +738,10 @@ export function OrderDetailClient({
                     {isPending
                       ? "..."
                       : locale === "ar"
-                        ? "طلب عروض التوصيل"
-                        : "Request delivery quotes"}
+                        ? "اختيار شركة الشحن"
+                        : "Choose shipping company"}
                   </button>
-                  {deliveryQuotes.map((quote) => (
+                  {[...deliveryQuotes].sort((a, b) => Number(b.partner.id === order.requestedShippingPartnerId) - Number(a.partner.id === order.requestedShippingPartnerId)).map((quote) => (
                     <div
                       key={quote.id}
                       className="rounded-lg border border-[var(--border)] p-3 text-sm"
@@ -750,6 +750,7 @@ export function OrderDetailClient({
                         <div>
                           <strong className="block">
                             {quote.partner.name}
+                            {quote.partner.id === order.requestedShippingPartnerId && <span className="mx-2 rounded-lg bg-emerald-50 px-2 py-1 text-xs text-emerald-800">اختيار العميل</span>}
                           </strong>
                           <span className="text-xs text-[var(--muted-foreground)]">
                             {quote.etaMinutesMin != null
@@ -769,7 +770,7 @@ export function OrderDetailClient({
                         disabled={isPending}
                         className="mt-3 w-full rounded-lg border border-[var(--primary)] px-3 py-2 text-xs font-bold text-[var(--primary)] disabled:opacity-50"
                       >
-                        {locale === "ar" ? "اختيار هذا العرض" : "Select quote"}
+                        {locale === "ar" ? "اختيار الشركة وإصدار البوليصة" : "Select carrier and issue waybill"}
                       </button>
                     </div>
                   ))}

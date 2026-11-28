@@ -1,10 +1,8 @@
 import { SUDAN_STATES, getSudanDistricts } from './sudan';
-import { SAUDI_REGIONS, saudiRegionForCity } from './saudi';
+import { SAUDI_REGIONS, saudiRegionsForCity } from './saudi';
 
-export function normalizePlace(value: string | null | undefined) {
-  return (value ?? '').normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
-}
+import { normalizePlace } from './place-normalization';
+export { normalizePlace } from './place-normalization';
 
 /** Resolve only an unambiguous directory city; never guess an unlisted city's state. */
 export function stateForCity(city: string | null | undefined): string | null {
@@ -22,8 +20,8 @@ export function resolveRegionalCoverage(input: Record<string, unknown>, country 
   const city = allCities ? null : cityEntry?.name ?? (read('cityId') === 'custom' && valid(read('city')) ? read('city') : null);
   if (!allCities && !city) return null;
   // A listed city cannot be reassigned to a different state through manual input.
-  const knownState = country === 'SA' ? saudiRegionForCity(city) : stateForCity(city);
-  if (city && knownState && knownState !== state.name) return null;
+  const knownStates = country === 'SA' ? saudiRegionsForCity(city) : [stateForCity(city)].filter(Boolean);
+  if (city && knownStates.length && !knownStates.includes(state.name)) return null;
   const allDistricts = allCities || read('districtId') === 'all';
   if (allCities && read('districtId') && read('districtId') !== 'all') return null;
   const districtEntry = cityEntry && country !== 'SA' ? getSudanDistricts(cityEntry.id).find(item => item.id === read('districtId')) : null;

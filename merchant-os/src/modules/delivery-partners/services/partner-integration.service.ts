@@ -7,7 +7,7 @@ import { decryptSecret } from '@/lib/crypto/secret';
 import { BusinessRuleError, NotFoundError, UnauthorizedError } from '@/lib/errors';
 import { applyShipmentState } from './shipment-state.service';
 import { validatePartnerEndpoint } from './partner-endpoint';
-import { getOrderDeliveryAddress, hasCompleteDeliveryAddress } from '@/lib/addresses/order-address';
+import { carrierDeliveryAddress, getOrderDeliveryAddress, hasCompleteDeliveryAddress } from '@/lib/addresses/order-address';
 
 export async function dispatchShipmentToPartner(shipmentId: string) {
   return prisma.$transaction(async tx => {
@@ -42,7 +42,7 @@ export async function dispatchShipmentToPartner(shipmentId: string) {
     const appMode = config.integrationMode === 'APP_V1';
     const saudi = config.market === 'SA';
     if (!appMode && (!hasCoordinates(pickup) || !hasCoordinates(shipment.order.delivery))) throw new BusinessRuleError('Pickup and dropoff coordinates required by this provider');
-    const deliveryAddress = getOrderDeliveryAddress(shipment.order);
+    const deliveryAddress = carrierDeliveryAddress(getOrderDeliveryAddress(shipment.order));
     if (!hasCompleteDeliveryAddress(deliveryAddress)) throw new BusinessRuleError("أكمل المدينة والحي والعنوان التفصيلي قبل إصدار بوليصة الشحن.");
     const appPayload = {
       id: `evt_${shipment.id}_created`, type: 'shipment.created', apiVersion: '2026-10-20', occurredAt: new Date().toISOString(),

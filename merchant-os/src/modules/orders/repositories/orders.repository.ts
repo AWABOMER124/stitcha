@@ -92,6 +92,7 @@ export async function create(
   merchantId: string,
   data: {
     orderNumber: string;
+    requestedShippingPartnerId?: string;
     customerId: string;
     branchId?: string;
     subtotal: number;
@@ -108,6 +109,7 @@ export async function create(
     customerCity?: string;
     customerDistrict?: string;
     customerAddressDescription?: string;
+    customerShortAddress?: string;
     deliveryLat?: number;
     deliveryLng?: number;
     items: {
@@ -187,6 +189,7 @@ export async function create(
       data: {
         merchantId,
         orderNumber: data.orderNumber,
+        requestedShippingPartnerId: data.requestedShippingPartnerId,
         customerId: data.customerId,
         branchId: data.branchId,
         subtotal: data.subtotal,
@@ -220,6 +223,7 @@ export async function create(
             city: data.customerCity,
             area: data.customerDistrict,
             notes: data.customerAddressDescription,
+            shortAddress: data.customerShortAddress,
             lat: data.deliveryLat,
             lng: data.deliveryLng,
             fee: data.deliveryFee,

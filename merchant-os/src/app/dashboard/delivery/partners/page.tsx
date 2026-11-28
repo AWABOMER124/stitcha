@@ -7,6 +7,8 @@ import { auth } from "@/lib/auth/config";
 import prisma from "@/lib/db/prisma";
 import { ExternalImage } from "@/components/external-image";
 import Link from 'next/link';
+import { CustomerRatesEditor } from './_customer-rates';
+import { customerRatesSchema } from '@/modules/delivery-partners/services/customer-rate-policy';
 
 async function togglePartner(formData: FormData) {
   "use server";
@@ -19,7 +21,9 @@ async function togglePartner(formData: FormData) {
 export default async function DeliveryMarketplacePage() {
   const session = await auth();
   if (!session?.user?.merchantId) redirect("/login");
-  const merchant = await prisma.merchant.findUniqueOrThrow({ where: { id: session.user.merchantId }, select: { subscriptionMarket: true } });
+  const context = await getAuthContext();
+  const canEdit = ['MERCHANT_OWNER', 'PLATFORM_OWNER'].includes(context.role) || context.permissions.includes('settings:update');
+  const merchant = await prisma.merchant.findUniqueOrThrow({ where: { id: session.user.merchantId }, select: { subscriptionMarket: true, currency: true } });
   const partners = await prisma.deliveryPartner.findMany({
     where: { status: "ACTIVE", isActive: true, appStatus: "PUBLISHED", providerConfig: { market: merchant.subscriptionMarket, isActive: true } },
     include: {
@@ -46,7 +50,7 @@ export default async function DeliveryMarketplacePage() {
         <h1 className="mt-1 text-2xl font-black">شركاء التوصيل</h1>
         <Link href="/dashboard/delivery/partners/docs" className="mt-3 inline-block text-sm font-bold underline">دليل تفعيل الشحن والربط وAPI</Link>
         <p className="mt-2 text-sm leading-7 text-[var(--muted-foreground)]">
-          اختر الشركات التي تريد استقبال عروضها لطلبات متجرك. يمكنك تعطيل أي
+          فعّل شركات الشحن وحدد أسعار توصيل العملاء. يمكنك تعطيل أي
           شريك في أي وقت.
         </p>
       </header>
@@ -107,11 +111,12 @@ export default async function DeliveryMarketplacePage() {
                 ))}
                 {p.pricingRules[0] && (
                   <span className="rounded-lg bg-[var(--muted)] px-2.5 py-1">
-                    من {Number(p.pricingRules[0].baseFee).toLocaleString()} SDG
+                    تكلفة الشركة: من {Number(p.pricingRules[0].baseFee).toLocaleString()} {p.pricingRules[0].currency}
                   </span>
                 )}
               </div>
               {p.merchantConnections[0]?.providerSyncError && <p role="alert" className="mt-3 text-sm text-amber-800">{p.merchantConnections[0].providerSyncError}</p>}
+              {connected && canEdit && <CustomerRatesEditor partnerId={p.id} initialRates={customerRatesSchema.safeParse(p.merchantConnections[0]?.customerRates ?? []).data ?? []} country={merchant.subscriptionMarket} currency={merchant.currency}/>}
               {connected && p.merchantConnections[0]?.providerSyncStatus === 'FAILED' && <form action={togglePartner} className="mt-3"><input type="hidden" name="partnerId" value={p.id}/><button name="enabled" value="true" className="rounded-xl border px-4 py-2">إعادة محاولة الربط</button></form>}
               <form action={togglePartner} className="mt-5">
                 <input type="hidden" name="partnerId" value={p.id} />

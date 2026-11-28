@@ -759,6 +759,7 @@ model DeliveryPartnerUser {
 }
 
 model MerchantDeliveryPartner {
+  customerRates Json?
   providerSyncStatus String @default("NOT_REQUIRED")
   providerSyncVersion Int @default(0)
   providerSyncError String?
@@ -2650,6 +2651,7 @@ model CustomerAddress {
 
 /// The central order entity — scoped to a merchant
 model Order {
+  requestedShippingPartnerId String?
   salesQuote SalesQuote?
   id          String  @id @default(cuid())
   merchantId  String
@@ -2869,6 +2871,7 @@ model OrderStatusHistory {
 
 /// Delivery details attached to an order (1-to-1)
 model Delivery {
+  shortAddress String?
   id      String         @id @default(cuid())
   orderId String         @unique
   type    DeliveryMethod

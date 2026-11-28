@@ -14,6 +14,7 @@ interface MobileOrderRequestBody {
   city?: string;
   district?: string;
   address_description?: string;
+  short_address?: string;
   address_version?: "2" | "3";
   latitude?: number;
   longitude?: number;
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
       city: body.city,
       district: body.district,
       addressDescription: body.address_description,
+      shortAddress: body.short_address,
       deliveryAddressVersion: body.address_version,
       deliveryLat: body.latitude,
       deliveryLng: body.longitude,

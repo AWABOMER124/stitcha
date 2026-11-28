@@ -4,6 +4,9 @@ import { orderAddressFields, validateOrderAddress } from '@/lib/addresses/order-
 /** Public storefront checkout schema */
 export const placeOrderSchema = z.object({
   ...orderAddressFields,
+  deliveryPartnerId: z.string().min(1).max(100).optional(),
+  expectedDeliveryFee: z.number().finite().min(0).max(999999).optional(),
+  expectedTotal: z.number().finite().min(0).max(99999999.99).optional(),
   customerName: z.string().trim().min(2, 'Name is required').max(120),
   // Storefront customers can use any international number. Registration and
   // checkout must not impose a Sudan-only length assumption.

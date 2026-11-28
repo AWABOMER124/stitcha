@@ -71,7 +71,7 @@ describe('signed white-label PDF access',()=>{
  });
  it('requests the original or return PDF using the correct installation and a server-only signature',async()=>{
   const fetcher=vi.fn().mockImplementation(async()=>new Response('%PDF-1.7\nsynthetic',{headers:{'content-type':'application/pdf'}}));vi.stubGlobal('fetch',fetcher);
-  const pdf=await merchantWaybill(merchantId,orderId,true);expect(new TextDecoder().decode(pdf.bytes)).toContain('%PDF-1.7');expect(pdf.filename).toContain('WSLR-');
+  const pdf=await merchantWaybill(merchantId,orderId,true);expect(new TextDecoder().decode(pdf.bytes)).toContain('%PDF-1.7');expect(pdf.filename).toMatch(/^WASLA-3[0-9]{19}\.pdf$/);
   const [url,options]=fetcher.mock.calls[0];expect(new URL(String(url)).pathname).toBe('/api/method/qiad_logistics.wassla_webhooks.download_waybill');const body=JSON.parse(options.body);
   expect(body.shipment).toMatchObject({id:returnId,providerReference:'SYNTHETIC-RETURN'});expect(body.store.id).toBe(merchantId);expect(body.type).toBe('shipment.label.requested');
   expect(options.headers['x-wasla-signature']).toBe('sha256='+createHmac('sha256',secret).update(options.body).digest('hex'));

@@ -1,12 +1,12 @@
 import { isQiadIntegration } from './partner-protocol';
 import { providerAddress } from './provider-coverage';
 import { z } from 'zod';
-import { nanoid } from 'nanoid';
+import { generateWaslaReference } from '@/lib/utils/wasla-reference';
 import { createHmac } from 'node:crypto';
 import prisma from '@/lib/db/prisma';
 import { BusinessRuleError, NotFoundError } from '@/lib/errors';
 import { decryptSecret } from '@/lib/crypto/secret';
-import { getOrderDeliveryAddress, hasCompleteDeliveryAddress, orderAddressFields, validateOrderAddress } from '@/lib/addresses/order-address';
+import { carrierDeliveryAddress, getOrderDeliveryAddress, hasCompleteDeliveryAddress, orderAddressFields, validateOrderAddress } from '@/lib/addresses/order-address';
 import { enqueueJob } from '@/services/jobs/outbox.service';
 import { validatePartnerEndpoint } from './partner-endpoint';
 import { shipmentTransitions } from './shipment-state.service';
@@ -28,13 +28,13 @@ export async function createReturnShipment(merchantId: string, orderId: string, 
     if (original.status !== 'DELIVERED' || original.order.status !== 'DELIVERED' || !original.providerReference) throw new BusinessRuleError('إنشاء الرجيع متاح بعد تسليم الشحنة الأصلية وإصدار مرجعها من الشركة.');
     if (!original.partner.isActive || original.partner.status !== 'ACTIVE' || !original.partner.providerConfig?.isActive || original.partner.providerConfig.integrationMode !== 'APP_V1' || !original.installation?.isActive || original.installation.revokedAt) throw new BusinessRuleError('تكامل شركة الشحن أو تثبيت المتجر غير فعال.');
     if (isQiadIntegration(original.partner.providerConfig?.outboundWebhookUrl) && original.installation?.providerSyncStatus!=='READY') throw new BusinessRuleError('انتظر اكتمال ربط المتجر بالشركة قبل إنشاء الرجيع.');
-    const address = getOrderDeliveryAddress(original.order);
+    const address = carrierDeliveryAddress(getOrderDeliveryAddress(original.order));
     if (!hasCompleteDeliveryAddress(address)) throw new BusinessRuleError('أكمل عنوان استلام الرجيع من العميل قبل الإنشاء.');
     const pickup = { name: original.order.customerName ?? original.order.customer.name, phone: original.order.customerPhone ?? original.order.customer.phone, ...address, location: null };
-    const destination = { name: data.customerName, phone: data.customerPhone, state: data.customerState!, city: data.customerCity!, district: data.customerDistrict!, address: data.customerAddress, addressDescription: data.customerAddressDescription ?? null, location: null };
+    const destination = carrierDeliveryAddress({ name: data.customerName, phone: data.customerPhone, state: data.customerState!, city: data.customerCity!, district: data.customerDistrict!, address: data.customerAddress, ...(data.customerShortAddress ? { shortAddress: data.customerShortAddress } : {}), addressDescription: data.customerAddressDescription ?? null, location: null });
     if (!providerAddress(original.partner.providerConfig,destination)) throw new BusinessRuleError('عنوان استلام المتجر للرجيع خارج تغطية الشركة.');
     const saudi=original.partner.providerConfig.market==='SA';
-    const row = await tx.platformReturnShipment.create({ data: { originalShipmentId: original.id, trackingCode: `WSLR-${nanoid(10).toUpperCase()}`, reason: data.reason, pickup, destination, currency: original.currency,
+    const row = await tx.platformReturnShipment.create({ data: { originalShipmentId: original.id, trackingCode: generateWaslaReference('return'), reason: data.reason, pickup, destination, currency: original.currency,
       ...(saudi?{fee:20,feePayer:'MERCHANT'}:{}) } });
     await enqueueJob({ topic: 'delivery.partner.return.dispatch', payload: { returnId: row.id }, idempotencyKey: `delivery:return:${row.id}`, maxAttempts: 8 }, tx);
     return row;

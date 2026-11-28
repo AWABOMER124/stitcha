@@ -65,6 +65,7 @@ export const updateOrderStatusSchema = z.object({
 });
 
 export const editOrderSchema = z.object({
+  customerShortAddress: z.union([z.literal(''), orderAddressFields.customerShortAddress]),
   paymentMethod: z.enum(['CASH', 'ONLINE', 'CARD', 'WALLET', 'MANUAL_TRANSFER']).optional(),
   customerState: orderAddressFields.customerState,
   customerCity: z.string().trim().max(120).optional(),

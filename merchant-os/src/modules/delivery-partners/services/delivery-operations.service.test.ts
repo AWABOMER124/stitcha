@@ -47,6 +47,16 @@ beforeEach(() => {
 });
 
 describe("quotePlatformDelivery", () => {
+  it('offers all eligible installed companies instead of limiting the picker to three', async () => {
+    prismaMock.order.findUnique.mockResolvedValue({ merchantId: 'merchant_1', deliveryMethod: 'MERCHANT_DELIVERY', status: 'NEW', platformShipment: null,
+      branch: { lat: null, lng: null }, delivery: { city: 'الخرطوم', area: 'الكلاكلة القبة', address: 'محطة 9', lat: null, lng: null } });
+    prismaMock.deliveryPartnerPricingRule.findMany.mockResolvedValue(Array.from({ length: 5 }, (_, i) => ({
+      id: `rule-${i}`, partnerId: `partner-${i}`, baseFee: 500 + i, perKmFee: 0, minimumFee: 0, maxDistanceKm: null, currency: 'SDG',
+      partner: { id: `partner-${i}`, providerConfig: { integrationMode: 'APP_V1' } }, serviceArea: { isActive: true, partnerId: `partner-${i}`, city: 'الخرطوم', district: 'الكلاكلة القبة' },
+    })));
+    prismaMock.deliveryQuote.create.mockImplementation(async ({ data }: { data: unknown }) => data);
+    expect(await quotePlatformDelivery('order_1')).toHaveLength(5);
+  });
   it('quotes a matching district at its fixed fee when pickup and dropoff coordinates are absent', async () => {
     prismaMock.order.findUnique.mockResolvedValue({ merchantId: 'merchant_1', deliveryMethod: 'MERCHANT_DELIVERY', status: 'NEW', platformShipment: null,
       branch: { lat: null, lng: null }, delivery: { city: 'الخرطوم', area: 'الكلاكلة القبة', address: 'محطة 9', lat: null, lng: null } });
