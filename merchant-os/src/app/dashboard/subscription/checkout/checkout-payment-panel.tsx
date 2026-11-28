@@ -70,7 +70,7 @@ export function CheckoutPaymentPanel({ requestId, initial, locale, onlineAvailab
     </>}
     {status.state === 'AWAITING_PAYMENT' && <StripeCheckoutButton locale={locale} planChangeRequestId={requestId} onUncertain={check}/>}
     {['CHECKING', 'AWAITING_PAYMENT', 'MANUAL_REVIEW'].includes(status.state) && <button type="button" disabled={checking} onClick={check} className="min-h-11 w-full rounded-xl border border-[var(--border)] p-3 text-sm font-bold disabled:opacity-50">{checking ? (ar ? 'جارٍ تحديث الحالة…' : 'Updating…') : (ar ? 'تحديث حالة العملية' : 'Refresh payment status')}</button>}
-    {status.needsReview && <Link href="/dashboard/complaints" className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)]">{ar ? 'التواصل مع الدعم' : 'Contact support'}</Link>}
+    {status.needsReview && <Link href={`/dashboard/support?category=SUBSCRIPTION&request=${encodeURIComponent(requestId)}`} className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)]">{ar ? 'التواصل مع الدعم' : 'Contact support'}</Link>}
     {error && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900">{error}</p>}
   </div>;
 }

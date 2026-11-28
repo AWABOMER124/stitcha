@@ -53,7 +53,7 @@ export function AdminTopbar() {
     const metadata = n.metadata && typeof n.metadata === 'object' && !Array.isArray(n.metadata)
       ? n.metadata as Record<string, unknown>
       : null;
-    router.push(metadata && typeof metadata.complaintId === 'string' ? '/admin/complaints' : '/admin');
+    router.push(metadata?.kind === 'SUPPORT_TICKET' && typeof metadata.supportTicketId === 'string' && /^[a-zA-Z0-9_-]{1,150}$/.test(metadata.supportTicketId) ? '/admin/support?id=' + metadata.supportTicketId : metadata && typeof metadata.complaintId === 'string' ? '/admin/complaints' : '/admin');
   }
 
   return (

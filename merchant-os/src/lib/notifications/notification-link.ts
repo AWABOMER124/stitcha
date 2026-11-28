@@ -16,6 +16,7 @@ export function notificationHref(metadata: unknown, notification?: {id: string; 
   }
   if ((value.kind === 'ORDER' || value.orderId) && identifier(value.orderId)) return '/dashboard/orders/' + value.orderId;
   if (value.kind === 'STORE_MESSAGE') return identifier(value.conversationId) ? '/dashboard/inbox?conversation=' + value.conversationId : '/dashboard/inbox';
+  if (value.kind === 'SUPPORT_TICKET' && identifier(value.supportTicketId)) return '/dashboard/support?id=' + value.supportTicketId;
   if (value.kind === 'COMPLAINT' && identifier(value.complaintId)) return '/dashboard/complaints?id=' + value.complaintId;
   if (notification?.type === 'LOW_STOCK') return '/dashboard/inventory';
   return notification && identifier(notification.id) ? fallback + '?notification=' + notification.id + '#notification-' + notification.id : fallback;

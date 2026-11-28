@@ -1209,11 +1209,14 @@ model Merchant {
   onlineSettlementEntries        MerchantSettlementEntry[]
   onlineSettlementBatches        MerchantSettlementBatch[]
 
+  supportTickets SupportTicket[]
+
   @@index([slug])
   @@index([status])
   @@index([distributorId])
   @@index([commissionPlanId])
   @@map("merchants")
+
 }
 
 enum AiStoreVersionStatus {
@@ -3809,4 +3812,47 @@ model CodReceipt {
  shipment PlatformShipment @relation(fields:[shipmentId],references:[id],onDelete:Restrict)
  @@unique([shipmentId,kind],map:"cod_receipts_shipment_kind_key")
  @@map("cod_receipts")
+}
+
+model SupportTicket {
+  id String @id @default(cuid())
+  ticketNumber String @unique
+  merchantId String
+  createdById String
+  requestKey String @unique
+  kind String @default("SUPPORT")
+  category String
+  priority String @default("NORMAL")
+  status String @default("WAITING_SUPPORT")
+  title String
+  subscriptionRequestId String?
+  assignedToId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  resolvedAt DateTime?
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+  @@index([merchantId, updatedAt])
+  @@index([status, updatedAt])
+  @@map("support_tickets")
+}
+model SupportMessage {
+  id String @id @default(cuid())
+  ticketId String
+  requestKey String @unique
+  senderId String
+  senderType String
+  senderName String
+  content String
+  isInternalNote Boolean @default(false)
+  createdAt DateTime @default(now())
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
+}
+model PlatformSupportSettings {
+  id String @id @default("GLOBAL")
+  whatsappPhone String
+  updatedAt DateTime @updatedAt
+  @@map("platform_support_settings")
 }
