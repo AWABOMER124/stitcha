@@ -2664,6 +2664,7 @@ model Order {
 
   deliveryMethod DeliveryMethod @default(PICKUP)
   paymentMethod  PaymentMethod  @default(CASH)
+  paymentLinkToken String? @unique
 
   notes         String?
   internalNotes String?

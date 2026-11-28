@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth/config";
 import { getAuthContext, requirePermission } from "@/lib/permissions";
 import * as ordersService from "./services/orders.service";
 import { createShipmentForOrder } from "@/modules/delivery-integrations/services/delivery-integrations.service";
+import { prepareOrderPaymentLink } from './services/order-payment-links.service';
+import { getPublicOrigin } from '@/lib/public-origin';
 import {
   createOrderSchema,
   editOrderSchema,
@@ -22,6 +24,15 @@ async function getDistributorId(): Promise<string> {
   if (role !== "DISTRIBUTOR_OWNER" && role !== "DISTRIBUTOR_ADMIN")
     redirect("/dashboard");
   return session.user.distributorId;
+}
+
+export async function prepareOrderPaymentLinkAction(id: string) {
+  try {
+    const context = await getAuthContext();
+    requirePermission(context, 'orders:update');
+    const data = await prepareOrderPaymentLink(context.merchantId, id, context.userId);
+    return { success: true as const, data: { ...data, url: `${await getPublicOrigin()}${data.path}` } };
+  } catch (error) { return { success: false as const, error: error instanceof Error ? error.message : 'تعذر تجهيز رابط الدفع.' }; }
 }
 
 // ============================================================================

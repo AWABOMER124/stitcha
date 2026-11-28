@@ -10,7 +10,7 @@ import { QuoteEditor } from './quote-editor';
 import { SalesSettingsEditor } from './settings-editor';
 import { STATE_LABELS, buttonClass, inputClass, type SalesQuoteRow, type SalesWorkspaceProps } from './types';
 
-const eventLabels: Record<string, string> = { CREATED: 'إنشاء العرض', REVISED: 'تعديل وإصدار رابط جديد', APPROVE: 'الموافقة على الخصم', CANCEL: 'إلغاء العرض', CHECKOUT_STARTED: 'إنشاء طلب العميل', PAID: 'تأكيد الدفع من البوابة', SWITCHED_TO_ONLINE: 'تحويل الطلب للدفع الإلكتروني' };
+const eventLabels: Record<string, string> = { CREATED: 'إنشاء العرض', REVISED: 'تعديل وإصدار رابط جديد', APPROVE: 'الموافقة على الخصم', CANCEL: 'إلغاء العرض', CHECKOUT_STARTED: 'إنشاء طلب العميل', PAID: 'تأكيد الدفع من البوابة', SWITCHED_TO_ONLINE: 'تحويل الطلب للدفع الإلكتروني', PAYMENT_METHOD_CHANGED: 'تعديل طريقة دفع الطلب' };
 export function SalesWorkspace(props: SalesWorkspaceProps) {
   const router = useRouter();
   const [tab, setTab] = useState<'offers' | 'settings'>('offers');

@@ -15,6 +15,9 @@ import type {
 } from "../schemas/orders.schemas";
 import type { OrderStatus } from "@prisma/client";
 import { nanoid } from "nanoid";
+import { paymentMethodChangeReason } from './payment-method-policy';
+import { getMerchantOnlinePaymentStatus } from '@/modules/paymob-payments/market-payments.service';
+import { getSalesSettings } from '@/modules/assisted-sales/service';
 
 // ============================================================================
 // Orders Service — Business logic
@@ -283,6 +286,8 @@ export async function editOrder(
   userId?: string,
 ) {
   await prisma.$transaction(async (tx) => {
+    // Converted offers use quote -> order lock ordering throughout the sales flow.
+    await tx.$queryRaw`SELECT id FROM sales_quotes WHERE "orderId" = ${id} AND "merchantId" = ${merchantId} FOR UPDATE`;
     await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id} AND "merchantId" = ${merchantId} FOR UPDATE`;
     const current = await tx.order.findFirst({
       where: { id, merchantId },
@@ -290,7 +295,7 @@ export async function editOrder(
         platformShipment: { select: { id: true } },
         salesQuote: { select: { id: true } },
         delivery: true,
-        payment: { select: { id: true, method: true, status: true } },
+        payment: { select: { id: true, method: true, status: true, transactionRef: true, paidAt: true, metadata: true, manualProof: { select: { id: true } } } },
       },
     });
     if (!current) throw new NotFoundError("Order", id);
@@ -310,6 +315,17 @@ export async function editOrder(
     const lng = data.deliveryLng ?? (geographyChanged ? null : current.delivery?.lng ?? null);
     const coordinatesChanged = (current.delivery?.lat ?? null) !== lat || (current.delivery?.lng ?? null) !== lng;
     const financialChanged = Number(current.deliveryFee) !== data.deliveryFee;
+    const paymentMethod = data.paymentMethod ?? current.paymentMethod;
+    const methodChanged = paymentMethod !== current.paymentMethod;
+    if (methodChanged) {
+      if (!['CASH', 'ONLINE'].includes(paymentMethod)) throw new BusinessRuleError('اختر الدفع الإلكتروني أو الدفع عند الاستلام.');
+      const attempt = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'ORDER', referenceId: id }, select: { id: true } });
+      const reason = paymentMethodChangeReason(current, Boolean(attempt));
+      if (reason) throw new BusinessRuleError(reason);
+      if (paymentMethod === 'ONLINE' && !(await getMerchantOnlinePaymentStatus(merchantId)).ready) throw new BusinessRuleError('الدفع الإلكتروني غير جاهز لهذا المتجر.');
+      if (current.salesQuote && paymentMethod === 'CASH' && !(await getSalesSettings(merchantId, tx)).allowCod) throw new BusinessRuleError('الدفع عند الاستلام غير مسموح في إعدادات المبيعات.');
+    }
+    if (financialChanged && current.paymentLinkToken) throw new BusinessRuleError('قيمة رابط الدفع مثبتة؛ لا يمكن تغيير رسوم الطلب بعد تجهيز الرابط.');
     if (financialChanged && current.salesQuote) throw new BusinessRuleError('قيمة طلب المبيعات الخاصة مثبتة؛ لا يمكن تغيير السعر أو رسوم الشحن بعد إتمام العرض.');
     if (financialChanged && (current.payment?.method === 'ONLINE' || current.payment?.status === 'COMPLETED')) throw new BusinessRuleError('لا يمكن تعديل قيمة طلب بدأ دفعه إلكترونيًا أو اكتمل سداده.');
     if (
@@ -336,18 +352,23 @@ export async function editOrder(
         internalNotes: data.internalNotes || null,
         deliveryFee: data.deliveryFee,
         total,
+        paymentMethod,
         delivery: { upsert: {
           update: { address, state, city, area: district, notes: description, lat, lng, fee: data.deliveryFee },
           create: { type: current.deliveryMethod, address, state, city, area: district, notes: description, lat, lng, fee: data.deliveryFee },
         } },
-        ...(current.payment ? { payment: { update: { amount: total } } } : {}),
+        ...(current.payment ? { payment: { update: { amount: total, ...(methodChanged ? { method: paymentMethod } : {}) } } } : {}),
       },
     });
+    if (methodChanged && current.salesQuote) {
+      await tx.salesQuote.update({ where: { id: current.salesQuote.id }, data: { paymentMethod, version: { increment: 1 } } });
+      await tx.salesQuoteEvent.create({ data: { quoteId: current.salesQuote.id, actorId: userId, type: 'PAYMENT_METHOD_CHANGED', details: { from: current.paymentMethod, to: paymentMethod, orderId: id } } });
+    }
     await tx.orderStatusHistory.create({
       data: {
         orderId: id,
         status: current.status,
-        note: "Order details edited",
+        note: methodChanged ? `تعديل طريقة الدفع: ${current.paymentMethod} → ${paymentMethod}` : "Order details edited",
         changedById: userId,
       },
     });
