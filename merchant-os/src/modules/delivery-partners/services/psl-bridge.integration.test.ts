@@ -83,7 +83,7 @@ describe.skipIf(!origin)('WASLA ↔ current PSL image over isolated HTTP', () =>
     await recordPartnerCod(partnerId, 'synthetic-operator', shipmentId, 'COLLECTED', { amount: 100, currency: 'SAR', reference: 'synthetic-collected' });
     await recordPartnerCod(partnerId, 'synthetic-operator', shipmentId, 'REMITTED', { amount: 100, currency: 'SAR', reference: 'synthetic-remitted' });
     await confirmMerchantCod(merchantId, 'synthetic-merchant', shipmentId);
-    const returned = await createReturnShipment(merchantId, orderId, { customerName: 'Synthetic return recipient', customerPhone: '+966500000000', customerState: 'الرياض', customerCity: directoryCity, customerShortAddress: 'RYSA1654', deliveryLat: 24.7136, deliveryLng: 46.6753, customerDistrict: 'العليا', customerAddress: 'عنوان متجر الرجيع، مبنى 1', reason: 'طلب استرجاع تجريبي' });
+    const returned = await createReturnShipment(merchantId, orderId, { customerName: 'Synthetic return recipient', customerPhone: '+966500000000', customerState: 'الرياض', customerCity: directoryCity, customerShortAddress: 'RYSA1654', customerDistrict: 'العليا', customerAddress: 'عنوان متجر الرجيع، مبنى 1', reason: 'طلب استرجاع تجريبي' });
     returnId = returned.id; await dispatchReturnShipment(returnId);
     await waitFor(() => prisma.platformReturnShipment.findUniqueOrThrow({ where: { id: returnId } }), row => Boolean(row.providerReference));
     const native = await control('acceptance.inspect', returnId);
