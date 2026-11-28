@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { OrderStatus } from '@prisma/client';
 import { useLocale } from '@/lib/i18n/context';
@@ -20,7 +21,8 @@ export interface LiveOrder {
 export function LiveOrderStatus({ slug, orderId, initialOrder }: { slug: string; orderId: string; initialOrder: LiveOrder }) {
   const { dict, locale } = useLocale();
   const t = dict.storefrontPublic;
-  const [status, setStatus] = useState<OrderStatus>(initialOrder.status);
+  const router = useRouter();
+  const status = initialOrder.status;
 
   const STATUS_STEPS = [
     { key: 'NEW', label: t.statusNew, icon: '📋' },
@@ -32,17 +34,13 @@ export function LiveOrderStatus({ slug, orderId, initialOrder }: { slug: string;
   ];
 
   useEffect(() => {
-    const source = new EventSource(`/api/tracking/${orderId}`);
-    source.onmessage = (event) => {
-      try {
-        const frame = JSON.parse(event.data) as { type: string; status?: OrderStatus };
-        if (frame.status) setStatus(frame.status);
-      } catch {
-        // ignore malformed frames
-      }
-    };
-    return () => source.close();
-  }, [orderId]);
+    if (['DELIVERED', 'CANCELLED', 'REJECTED'].includes(status)) return;
+    // Guest checkout has no customer-account session for the authenticated tracking API.
+    const refresh = () => { if (document.visibilityState === 'visible') router.refresh(); };
+    const interval = setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', refresh); };
+  }, [orderId, router, status]);
 
   return (
     <div className="space-y-6">

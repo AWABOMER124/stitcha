@@ -4,7 +4,7 @@
 
 هذه وثيقة تجهيز وتغطية للميزات، وليست شهادة جاهزية تطبيق أندرويد أو نشره. تطبيق Flutter الموجود يخدم العميل: المتاجر والسلة والدفع والطلبات والتتبع والملف الشخصي. لا يحتوي حاليًا على مسارات التاجر أو موظفي وصلة. جرد الويب المرفق `android-business-screen-inventory.json` هو خط الأساس لتغطية 78 صفحة تاجر وإدارة، بما فيها صفحات التفاصيل.
 
-الأدلة: `lib/core/routing/app_router.dart`، و`lib/core/network/api_endpoints.dart` (تسجيل دخول العملاء)، و`lib/features/auth/data/models/user_model.dart`، و`android/app/build.gradle.kts`. معرّف الحزمة ما زال `com.example.wassalk_app`، وإصدار release يستخدم مفتاح debug. يجب تجهيز هوية وتوقيع إنتاج مستقلين قبل إصدار عام. لا يجوز إدراج مفاتيح التوقيع أو كلمات المرور في المستودع.
+الأدلة: `lib/core/routing/app_router.dart`، و`lib/core/network/api_endpoints.dart` (تسجيل دخول العملاء)، و`lib/features/auth/domain/user_model.dart`، و`android/app/build.gradle.kts`. معرّف الحزمة ما زال `com.example.wassalk_app`، وإصدار release يستخدم مفتاح debug. يجب تجهيز هوية وتوقيع إنتاج مستقلين قبل إصدار عام. لا يجوز إدراج مفاتيح التوقيع أو كلمات المرور في المستودع.
 
 ## القرار المقترح
 
