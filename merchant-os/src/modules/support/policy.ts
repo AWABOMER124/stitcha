@@ -1,6 +1,6 @@
 import { z } from 'zod';
 export const categories = { SUBSCRIPTION: 'الباقات والاشتراك', PAYMENT: 'المدفوعات والتحويلات', TECHNICAL: 'مشكلة تقنية', ORDERS: 'الطلبات والتوصيل', OTHER: 'استفسار آخر' };
-export const states = { WAITING_SUPPORT: 'بانتظار رد وصلة', WAITING_MERCHANT: 'بانتظار ردك', RESOLVED: 'تم الحل', CLOSED: 'مغلق' };
+export const states = { WAITING_SUPPORT: 'بانتظار رد فريق وصلة', WAITING_MERCHANT: 'بانتظار رد التاجر', RESOLVED: 'تم الحل', CLOSED: 'مغلق' };
 export const createSupportSchema = z.object({
   requestKey: z.uuid(), kind: z.enum(['SUPPORT', 'COMPLAINT']), category: z.enum(['SUBSCRIPTION', 'PAYMENT', 'TECHNICAL', 'ORDERS', 'OTHER']),
   title: z.string().trim().min(5, 'اكتب عنوانًا واضحًا من 5 أحرف على الأقل').max(120),
