@@ -24,6 +24,7 @@ function buildNavItems(nav: Dictionary['navAdmin'], role: UserRole): NavItem[] {
   return [
     { type: 'section', label: nav.generalSection },
     { type: 'link', label: nav.dashboard, href: '/admin', icon: '🏛️' },
+    ...(isOwner || isAdmin || isOperations || role === 'PLATFORM_SUPPORT' ? [{ type: 'link' as const, label: 'دعم التجار', href: '/admin/support', icon: '🎧' }] : []),
     { type: 'divider' },
     { type: 'section', label: nav.entitiesSection },
     { type: 'link', label: nav.merchants, href: '/admin/merchants', icon: '🏪' },

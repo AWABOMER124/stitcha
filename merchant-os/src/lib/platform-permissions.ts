@@ -2,6 +2,8 @@ import type { UserRole } from '@prisma/client';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 
 export const PLATFORM_PERMISSIONS = {
+  SUPPORT_READ: 'platform:support:read',
+  SUPPORT_MANAGE: 'platform:support:manage',
   DASHBOARD: 'platform:dashboard',
   MERCHANTS_READ: 'platform:merchants:read',
   MERCHANTS_MANAGE: 'platform:merchants:manage',
@@ -23,6 +25,8 @@ export const PLATFORM_ROLE_PERMISSIONS: Partial<Record<UserRole, readonly Platfo
   PLATFORM_OWNER: ALL,
   PLATFORM_ADMIN: ALL.filter((permission) => permission !== PLATFORM_PERMISSIONS.USERS_MANAGE),
   PLATFORM_OPERATIONS: [
+    PLATFORM_PERMISSIONS.SUPPORT_READ,
+    PLATFORM_PERMISSIONS.SUPPORT_MANAGE,
     PLATFORM_PERMISSIONS.DASHBOARD,
     PLATFORM_PERMISSIONS.MERCHANTS_READ,
     PLATFORM_PERMISSIONS.MERCHANTS_MANAGE,
@@ -38,6 +42,8 @@ export const PLATFORM_ROLE_PERMISSIONS: Partial<Record<UserRole, readonly Platfo
     PLATFORM_PERMISSIONS.NOTIFICATIONS_READ,
   ],
   PLATFORM_SUPPORT: [
+    PLATFORM_PERMISSIONS.SUPPORT_READ,
+    PLATFORM_PERMISSIONS.SUPPORT_MANAGE,
     PLATFORM_PERMISSIONS.DASHBOARD,
     PLATFORM_PERMISSIONS.MERCHANTS_READ,
     PLATFORM_PERMISSIONS.NOTIFICATIONS_READ,
