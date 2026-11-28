@@ -5,7 +5,7 @@ import { customerDeliveryOptions, resolveCustomerDelivery, saveCustomerRates } f
 const address = { state: 'الرياض', city: 'الرياض', district: 'النرجس' };
 const rates = [{ id: 'all', name: 'جميع المدن', scope: 'ALL', fee: 12 }];
 const connection = { merchantId: 'merchant-a', partnerId: 'carrier-a', providerSyncStatus: 'READY', scopes: ['shipping.read_write'], customerRates: rates,
-  partner: { name: 'الشركة', supportsCod: true, providerConfig: { outboundWebhookUrl: 'https://api-psl.qiad.cloud/api/method/qiad_logistics.wassla_webhooks.receive' }, serviceAreas: [{ state: 'الرياض', allCities: true, allDistricts: true }] } };
+  partner: { name: 'الشركة', supportsCod: true, providerConfig: { integrationMode: 'APP_V1', outboundWebhookUrl: 'https://api-psl.qiad.cloud/api/method/qiad_logistics.wassla_webhooks.receive' }, serviceAreas: [{ state: 'الرياض', allCities: true, allDistricts: true }] } };
 beforeEach(() => {
   vi.clearAllMocks(); db.merchant.findUniqueOrThrow.mockResolvedValue({ subscriptionMarket: 'SA', currency: 'SAR' });
   db.merchantDeliveryPartner.count.mockResolvedValue(1); db.merchantDeliveryPartner.findMany.mockResolvedValue([connection]); db.merchantDeliveryPartner.updateMany.mockResolvedValue({ count: 1 });
@@ -18,7 +18,7 @@ describe('customer shipping quote authority', () => {
   });
   it('blocks another merchant company, missing coverage, failed sync and malformed saved rates', async () => {
     await expect(resolveCustomerDelivery('merchant-a', { ...address, deliveryPartnerId: 'other-company' })).rejects.toThrow('لا تتوفر');
-    for (const row of [{ ...connection, providerSyncStatus: 'FAILED' }, { ...connection, customerRates: {} }, { ...connection, partner: { ...connection.partner, serviceAreas: [] } }]) {
+    for (const row of [{ ...connection, scopes: [] }, { ...connection, providerSyncStatus: 'FAILED' }, { ...connection, customerRates: {} }, { ...connection, partner: { ...connection.partner, serviceAreas: [] } }]) {
       db.merchantDeliveryPartner.findMany.mockResolvedValue([row]);
       expect(await customerDeliveryOptions('merchant-a', address)).toEqual([]);
       await expect(resolveCustomerDelivery('merchant-a', address)).rejects.toThrow('لا تتوفر');

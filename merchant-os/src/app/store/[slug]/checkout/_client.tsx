@@ -45,10 +45,11 @@ export function CheckoutClient({ merchant, slug, usdToSdgRate, onlinePaymentsEna
   const [shippingOptions, setShippingOptions] = useState<CustomerDeliveryOption[]>([]);
   const [shippingPartnerId, setShippingPartnerId] = useState('');
   const [shippingConfigured, setShippingConfigured] = useState(false), [shippingLoading, setShippingLoading] = useState(false), [shippingError, setShippingError] = useState('');
+  const [shippingRefresh, setShippingRefresh] = useState(0);
 
   function updateShippingAddress(next: typeof shippingAddress) {
     if (next.state === shippingAddress.state && next.city === shippingAddress.city && next.district === shippingAddress.district) return;
-    setShippingAddress(next); setShippingOptions([]); setShippingPartnerId(''); setShippingError(''); setShippingLoading(!!next.state && !!next.city);
+    setShippingAddress(next); setShippingOptions([]); setShippingPartnerId(''); setShippingError(''); setError(''); setShippingLoading(!!next.state && !!next.city);
   }
   function chooseMethod(next: 'PICKUP' | 'MERCHANT_DELIVERY') {
     setMethod(next); setShippingAddress({ state: '', city: '', district: '' });
@@ -68,11 +69,11 @@ export function CheckoutClient({ merchant, slug, usdToSdgRate, onlinePaymentsEna
         setShippingOptions(data.options); setShippingConfigured(data.configured);
         setShippingPartnerId(current => data.options.some(o => o.partnerId === current) ? current : data.options[0]?.partnerId ?? '');
       } catch {
-        if (!controller.signal.aborted) { setShippingOptions([]); setShippingPartnerId(''); setShippingError(ar ? 'تعذر تحميل أسعار التوصيل. أعد اختيار المدينة للمحاولة مجددًا.' : 'Could not load delivery prices. Select the city again to retry.'); }
+        if (!controller.signal.aborted) { setShippingOptions([]); setShippingPartnerId(''); setShippingError(ar ? 'تعذر تحميل أسعار التوصيل. حاول مرة أخرى.' : 'Could not load delivery prices. Please try again.'); }
       } finally { if (!controller.signal.aborted) setShippingLoading(false); }
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [slug, method, shippingAddress, ar]);
+  }, [slug, method, shippingAddress, shippingRefresh, ar]);
   const selectedShipping = shippingOptions.find(o => o.partnerId === shippingPartnerId);
   const deliveryFee = method === 'PICKUP' ? 0 : selectedShipping?.fee ?? 0;
 
@@ -241,7 +242,7 @@ export function CheckoutClient({ merchant, slug, usdToSdgRate, onlinePaymentsEna
             <div className="space-y-3">
               <DeliveryAddressFields country={merchant.subscriptionMarket} locale={locale} onLocationChange={() => setDeliveryLocation(null)} onAddressChange={updateShippingAddress} />
               {shippingLoading && <p role="status" className="text-sm text-stone-500">{ar ? 'جارٍ تحميل خيارات التوصيل…' : 'Loading delivery options…'}</p>}
-              {shippingError && <p role="alert" className="text-sm text-red-700">{shippingError}</p>}
+              {shippingError && <div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-700"><p>{shippingError}</p><button type="button" disabled={shippingLoading} onClick={() => { setShippingError(''); setError(''); setShippingLoading(true); setShippingRefresh(v => v + 1); }} className="min-h-11 rounded-xl border border-red-200 px-4 font-bold">{ar ? 'إعادة تحميل خيارات الشحن' : 'Retry shipping options'}</button></div>}
               {shippingOptions.length > 0 && <fieldset className="space-y-2"><legend className="mb-2 text-sm font-bold">{ar ? 'شركة الشحن' : 'Shipping company'}</legend>{shippingOptions.map(option => <label key={option.partnerId} className="flex min-h-12 items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm"><input type="radio" name="shippingCompany" checked={shippingPartnerId === option.partnerId} onChange={() => setShippingPartnerId(option.partnerId)}/><span className="min-w-0 flex-1 break-words">{option.name}</span><strong>{option.fee === 0 ? (ar ? 'مجاني' : 'Free') : `${option.fee} ${option.currency}`}</strong></label>)}</fieldset>}
               {!shippingLoading && shippingConfigured && shippingAddress.city && shippingOptions.length === 0 && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{ar ? 'لا تتوفر تسعيرة شحن لهذا العنوان. راجع المدينة والحي أو تواصل مع المتجر.' : 'No shipping price is available for this address. Check your city and district or contact the store.'}</p>}
               <label className="block text-sm font-bold">{ar ? "العنوان التفصيلي (الشارع والمبنى)" : "Detailed address (street and building)"}<input maxLength={500} value={address} onChange={e => { setAddress(e.target.value); setDeliveryLocation(null); }} required placeholder={t.addressPlaceholder} className="mt-1 w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[var(--sp)]" /></label>

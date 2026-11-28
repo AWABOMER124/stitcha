@@ -117,8 +117,8 @@ export default async function DeliveryMarketplacePage() {
               </div>
               {p.merchantConnections[0]?.providerSyncError && <p role="alert" className="mt-3 text-sm text-amber-800">{p.merchantConnections[0].providerSyncError}</p>}
               {connected && canEdit && <CustomerRatesEditor partnerId={p.id} initialRates={customerRatesSchema.safeParse(p.merchantConnections[0]?.customerRates ?? []).data ?? []} country={merchant.subscriptionMarket} currency={merchant.currency}/>}
-              {connected && p.merchantConnections[0]?.providerSyncStatus === 'FAILED' && <form action={togglePartner} className="mt-3"><input type="hidden" name="partnerId" value={p.id}/><button name="enabled" value="true" className="rounded-xl border px-4 py-2">إعادة محاولة الربط</button></form>}
-              <form action={togglePartner} className="mt-5">
+              {connected && canEdit && p.merchantConnections[0]?.providerSyncStatus === 'FAILED' && <form action={togglePartner} className="mt-3"><input type="hidden" name="partnerId" value={p.id}/><button name="enabled" value="true" className="rounded-xl border px-4 py-2">إعادة محاولة الربط</button></form>}
+              {canEdit && <form action={togglePartner} className="mt-5">
                 <input type="hidden" name="partnerId" value={p.id} />
                 <button
                   name="enabled"
@@ -127,7 +127,7 @@ export default async function DeliveryMarketplacePage() {
                 >
                   {connected ? "إلغاء التفعيل" : "تفعيل الشريك"}
                 </button>
-              </form>
+              </form>}
             </article>
           );
         })}
