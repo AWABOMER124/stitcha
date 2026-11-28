@@ -16,7 +16,8 @@ import {
   requestMerchantDeliveryQuotesAction,
 } from "@/modules/delivery-partners/actions";
 import { createInvoiceAction } from "@/modules/invoices/actions";
-import { editOrderAction } from "@/modules/orders/actions";
+import { editOrderAction, prepareOrderPaymentLinkAction } from "@/modules/orders/actions";
+import { paymentMethodChangeReason } from '@/modules/orders/services/payment-method-policy';
 import { DeliveryAddressFields } from "@/components/orders/delivery-address-fields";
 
 type DeliveryQuoteOption = {
@@ -93,11 +94,15 @@ export function OrderDetailClient({
   platformDeliveryEnabled,
   country = 'SD',
   currency = 'SDG',
+  onlineReady = false,
+  hasProviderAttempt = false,
 }: {
   order: ActiveOrder;
   platformDeliveryEnabled: boolean;
   country?: string;
   currency?: string;
+  onlineReady?: boolean;
+  hasProviderAttempt?: boolean;
 }) {
   const { dict, locale } = useLocale();
   const t = dict.orderDetailPage;
@@ -112,6 +117,9 @@ export function OrderDetailClient({
     [],
   );
   const [editing, setEditing] = useState(false);
+  const [paymentLink, setPaymentLink] = useState<{ url: string; phone: string; message: string } | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const methodBlocked = paymentMethodChangeReason(order, hasProviderAttempt);
   const [addressEditVersion, setAddressEditVersion] = useState(0);
   const router = useRouter();
 
@@ -234,6 +242,16 @@ export function OrderDetailClient({
     });
   }
 
+  function preparePaymentLink() {
+    setError(null);
+    startTransition(async () => {
+      const result = await prepareOrderPaymentLinkAction(order.id);
+      if (!result.success) { setError(result.error);return; }
+      const data = result.data;
+      setPaymentLink({ url: data.url, phone: (data.customerPhone || '').replace(/\D/g, ''), message: `مرحبًا ${data.customerName}، طلبك من ${data.storeName} بقيمة ${data.total.toFixed(2)} ${data.currency}. راجع التفاصيل وأكمل الدفع: ${data.url}` });
+    });
+  }
+
   const snapshot = (item: ActiveOrder["items"][0]) =>
     item.productSnapshot as { name?: string; image?: string };
 
@@ -326,6 +344,7 @@ export function OrderDetailClient({
           />
           <form
             onSubmit={saveOrder}
+            data-action-guard="off"
             className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto space-y-4 rounded-3xl bg-[var(--card)] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
@@ -383,6 +402,14 @@ export function OrderDetailClient({
                 value={order.notes ?? ""}
               />
             </div>
+            <label className="block text-sm font-bold">{locale === 'ar' ? 'طريقة الدفع' : 'Payment method'}
+              <select name="paymentMethod" defaultValue={order.paymentMethod} disabled={Boolean(methodBlocked) || isPending} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-3 text-base">
+                <option value="CASH">{locale === 'ar' ? 'الدفع عند الاستلام' : 'Cash on delivery'}</option>
+                <option value="ONLINE" disabled={!onlineReady && order.paymentMethod !== 'ONLINE'}>{locale === 'ar' ? 'الدفع الإلكتروني' : 'Online payment'}</option>
+                {!['CASH', 'ONLINE'].includes(order.paymentMethod) && <option value={order.paymentMethod}>{order.paymentMethod === 'MANUAL_TRANSFER' ? 'تحويل بنكي' : order.paymentMethod === 'WALLET' ? 'محفظة' : 'بطاقة'}</option>}
+              </select>
+            </label>
+            <p className="text-xs leading-6 text-[var(--muted-foreground)]">{methodBlocked || (!onlineReady ? 'الدفع الإلكتروني يحتاج تفعيل بوابة المتجر واستكمال التوثيق.' : 'يمكن التغيير قبل قبول الطلب وبدء الدفع أو إنشاء شحنة. اختيار الدفع الإلكتروني يوقف التجهيز حتى تأكيد السداد.')}</p>
             <label className="block text-sm font-bold">
               {locale === "ar" ? "ملاحظة داخلية" : "Internal note"}
               <textarea
@@ -405,6 +432,8 @@ export function OrderDetailClient({
           </form>
         </div>
       )}
+
+      {order.status === 'NEW' && order.paymentMethod === 'ONLINE' && order.payment?.status === 'PENDING' && <section className="space-y-3 rounded-2xl border bg-[var(--card)] p-4 sm:p-5" aria-label="إرسال رابط الدفع"><h2 className="font-black">رابط الدفع للعميل</h2><p className="text-sm leading-7 text-[var(--muted-foreground)]">جهّز الرابط، ثم شاركه مع العميل على واتساب ليكمل دفع نفس الطلب. لا ينشأ طلب جديد ولا يُخصم المخزون مرة أخرى.</p><button disabled={isPending || !onlineReady} onClick={preparePaymentLink} className="min-h-12 w-full rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">{isPending ? 'جارٍ تجهيز الرابط…' : 'تجهيز رابط الدفع'}</button>{!onlineReady && <p className="text-sm text-amber-700">أكمل إعدادات الدفع والتوثيق لإتاحة الرابط الإلكتروني.</p>}{paymentLink && <div className="grid gap-2 sm:grid-cols-3"><a href={`https://wa.me/${paymentLink.phone}?text=${encodeURIComponent(paymentLink.message)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white">مشاركة واتساب</a><button onClick={async () => { try { await navigator.clipboard.writeText(paymentLink.url);setLinkCopied(true); } catch { setError('تعذر النسخ. افتح معاينة الرابط وانسخ عنوانه.'); } }} className="min-h-12 rounded-xl border px-4 py-3 text-sm">{linkCopied ? 'تم نسخ الرابط' : 'نسخ الرابط'}</button><a href={paymentLink.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl border px-4 py-3 text-sm">معاينة رابط العميل</a></div>}</section>}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Main content */}

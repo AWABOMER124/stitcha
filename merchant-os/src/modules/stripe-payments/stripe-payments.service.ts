@@ -2,6 +2,7 @@ import { decryptSecret, encryptSecret } from '@/lib/crypto/secret';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import prisma from '@/lib/db/prisma';
+import { reserveOrderCheckout } from '@/modules/orders/services/payment-reservation';
 import { recordAssistedSalePayment } from '@/modules/assisted-sales/payment-events';
 import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { createStripeGatewayFromEnv } from '@/services/payment-gateways';
@@ -13,6 +14,7 @@ import { planBelongsToMarket, planRequestQuote, resolveMarket } from '@/modules/
 import { paymentProviderForMarket } from '@/services/payment-gateways/market-policy';
 import { getMerchantPlanSnapshot } from '@/modules/merchant-subscriptions/merchant-subscriptions.service';
 import { FREE_PLAN_CODE } from '@/modules/merchant-subscriptions/entitlements';
+import { hasOnlineSalesTrial } from '@/modules/merchant-subscriptions/sales-trial';
 
 const PROVIDER = 'stripe';
 
@@ -31,7 +33,7 @@ export async function isMerchantEligibleForCentralStripe(merchantId: string) {
     },
   })]);
   return Boolean(
-    plan.code !== FREE_PLAN_CODE
+    (plan.code !== FREE_PLAN_CODE || hasOnlineSalesTrial(plan))
     && merchant?.isActive
     && merchant.status === 'ACTIVE'
     && merchant.identityVerification?.status === 'APPROVED'
@@ -186,6 +188,7 @@ export async function createOrderStripeCheckout(input: { orderId: string; mercha
   const chargeCurrency = storeCurrency === 'SDG' ? 'USD' : storeCurrency;
   const chargeAmount = storeCurrency === 'SDG' ? Math.round((storeAmount / billing!.usdToSdgRate) * 100) / 100 : storeAmount;
   if (chargeAmount < 0.5) throw new BusinessRuleError('Order total is below the minimum Stripe card charge');
+  await reserveOrderCheckout(input.merchantId, order.id, Number(order.payment.amount));
   const session = await createStripeGatewayFromEnv().createCheckoutSession({
     mode: 'payment',
     internalReference: order.id,

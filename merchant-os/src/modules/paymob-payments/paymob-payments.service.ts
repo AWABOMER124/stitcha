@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Prisma, OnlineCheckoutAttempt } from '@prisma/client';
 import prisma from '@/lib/db/prisma';
+import { reserveOrderCheckout } from '@/modules/orders/services/payment-reservation';
 import { recordAssistedSalePayment } from '@/modules/assisted-sales/payment-events';
 import { decryptSecret, encryptSecret } from '@/lib/crypto/secret';
 import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
@@ -38,6 +39,7 @@ export async function createPaymobOrderCheckout(input: { merchantId: string; ord
   if (!order?.payment || order.payment.method !== 'ONLINE' || order.payment.status !== 'PENDING') throw new ConflictError('الطلب ليس بانتظار الدفع الإلكتروني.');
   if (order.payment.transactionRef && !order.payment.transactionRef.startsWith('paymob:')) throw new ConflictError('توجد محاولة دفع عبر بوابة سابقة. راجع نتيجتها قبل استخدام Paymob.');
   if (order.merchant.currency !== 'SAR') throw new ValidationError('المتجر السعودي يحتاج تسعير الطلب بالريال السعودي للدفع عبر Paymob.');
+  await reserveOrderCheckout(input.merchantId, order.id, Number(order.payment.amount));
   return createIntention({ merchantId: input.merchantId, purpose: 'ORDER', referenceId: order.id, amountMinor: sarMinor(Number(order.payment.amount)),
     itemName: `طلب ${order.orderNumber} — ${order.merchant.name}`, name: order.customerName || order.customer.name,
       phone: order.customerPhone || order.customer.phone, email: order.customer.email ?? undefined, origin: input.origin, returnPath: input.returnPath ?? `/store/${order.merchant.slug}/order/${order.id}?paymob=returned` });

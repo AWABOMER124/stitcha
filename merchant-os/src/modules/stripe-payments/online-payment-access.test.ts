@@ -23,4 +23,10 @@ describe('store online payment plan boundary', () => {
     mocks.merchant.mockResolvedValue({ isActive: true, status: 'ACTIVE', identityVerification: { status: 'PENDING' }, referralPayoutProfile: { id: 'payout' } });
     expect(await isMerchantEligibleForCentralStripe('unverified-merchant')).toBe(false);
   });
+  it('allows an explicitly approved unexpired trial while retaining identity checks', async () => {
+    mocks.plan.mockResolvedValue({ code: 'FREE', entitlements: { assistedSales: true }, onlinePaymentTrialEndsAt: new Date(Date.now() + 60000) });
+    expect(await isMerchantEligibleForCentralStripe('trial')).toBe(true);
+    mocks.merchant.mockResolvedValue({ isActive: true, status: 'ACTIVE', identityVerification: { status: 'PENDING' }, referralPayoutProfile: { id: 'payout' } });
+    expect(await isMerchantEligibleForCentralStripe('trial')).toBe(false);
+  });
 });

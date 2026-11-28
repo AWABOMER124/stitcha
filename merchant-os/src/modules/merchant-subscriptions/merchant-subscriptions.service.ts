@@ -4,6 +4,7 @@ import { BusinessRuleError, ConflictError, NotFoundError } from '@/lib/errors';
 import * as platformNotifications from '@/modules/platform-notifications/services/platform-notifications.service';
 import { FREE_ENTITLEMENTS, FREE_PLAN_CODE, parseEntitlements, type MerchantEntitlements } from './entitlements';
 import { logger } from '@/lib/logger';
+import { activeSalesTrial } from './sales-trial';
 import { planBelongsToMarket, planRequestQuote, resolveMarket, type SubscriptionMarket, type PlanInterval } from './market-pricing';
 
 export interface MerchantPlanSnapshot {
@@ -19,6 +20,7 @@ export interface MerchantPlanSnapshot {
   currentPeriodEndsAt?: Date | null;
   isGrandfathered: boolean;
   entitlements: MerchantEntitlements;
+  onlinePaymentTrialEndsAt?: Date | null;
 }
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -34,6 +36,7 @@ export async function getMerchantPlanSnapshot(
   });
 
   if (!subscription || !isEffective(subscription, now)) return freeSnapshot();
+  const trial = activeSalesTrial(subscription.entitlementOverrides, now);
 
   return {
     code: subscription.plan.code,
@@ -47,7 +50,9 @@ export async function getMerchantPlanSnapshot(
     billingProvider: subscription.billingProvider,
     currentPeriodEndsAt: subscription.currentPeriodEndsAt,
     isGrandfathered: subscription.isGrandfathered,
-    entitlements: mergeEntitlements(subscription.plan.entitlements, subscription.entitlementOverrides),
+    entitlements: { ...mergeEntitlements(subscription.plan.entitlements, subscription.entitlementOverrides),
+      ...(trial ? { assistedSales: true, ...(trial.maxStaffUsers ? { maxStaffUsers: trial.maxStaffUsers } : {}) } : {}) },
+    ...(trial?.onlinePayments ? { onlinePaymentTrialEndsAt: new Date(trial.expiresAt) } : {}),
   };
 }
 
