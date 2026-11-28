@@ -43,8 +43,10 @@ const STATUS_COLORS: Record<string, string> = {
 
 function StatusTimeline({
   history,
+  timeZone,
 }: {
   history: ActiveOrder["statusHistory"];
+  timeZone: string;
 }) {
   const { dict, locale } = useLocale();
   const statusLabel = dict.ordersPage.statusLabel;
@@ -76,6 +78,7 @@ function StatusTimeline({
             )}
             <p className="text-[11px] text-[var(--muted-foreground)]">
               {new Date(entry.createdAt).toLocaleString(dateLocale, {
+                timeZone,
                 day: "numeric",
                 month: "short",
                 hour: "2-digit",
@@ -273,6 +276,7 @@ export function OrderDetailClient({
           </div>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             {new Date(order.createdAt).toLocaleString(dateLocale, {
+              timeZone: country === "SA" ? "Asia/Riyadh" : "Africa/Khartoum",
               weekday: "long",
               day: "numeric",
               month: "long",
@@ -520,7 +524,7 @@ export function OrderDetailClient({
             <h2 className="mb-4 font-semibold text-[var(--foreground)]">
               {t.statusHistoryTitle}
             </h2>
-            <StatusTimeline history={order.statusHistory} />
+            <StatusTimeline history={order.statusHistory} timeZone={country === "SA" ? "Asia/Riyadh" : "Africa/Khartoum"} />
           </div>
         </div>
 
