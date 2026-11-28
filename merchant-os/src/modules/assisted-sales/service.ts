@@ -1,3 +1,4 @@
+import { generateWaslaReference } from '@/lib/utils/wasla-reference';
 import { randomBytes } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import prisma from '@/lib/db/prisma';
@@ -128,11 +129,11 @@ export async function checkoutQuote(token: string, input: unknown, origin: strin
     const customer = await tx.customer.findFirst({ where: { merchantId: quote.merchantId, phone: customerPhone } })
       ?? await tx.customer.create({ data: { merchantId: quote.merchantId, name: customerName, phone: customerPhone } });
     const created = await ordersRepo.create(quote.merchantId, {
-      orderNumber: `SALE-${randomBytes(6).toString('hex').toUpperCase()}`, customerId: customer.id,
+      orderNumber: generateWaslaReference(), customerId: customer.id,
       subtotal: Number(quote.subtotal), deliveryFee: Number(quote.deliveryFee), total: Number(quote.total), currency: quote.currency,
       customerName, customerPhone,
       customerAddress: address.address, customerState: address.state, customerCity: address.city, customerDistrict: address.district,
-      customerAddressDescription: address.description, deliveryLat: address.lat, deliveryLng: address.lng,
+      customerAddressDescription: address.description, customerShortAddress: address.shortAddress, deliveryLat: address.lat, deliveryLng: address.lng,
       notes: quote.notes ?? undefined, deliveryMethod: quote.deliveryMethod, paymentMethod: quote.paymentMethod,
       items: items.map(i => ({ productId: i.productId, productSnapshot: { name: i.name, price: i.unitPrice, sku: i.sku, listPrice: i.listPrice },
         quantity: i.quantity, unitPrice: i.unitPrice, total: i.total })),

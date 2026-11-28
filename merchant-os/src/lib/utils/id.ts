@@ -1,11 +1,8 @@
 import { nanoid } from 'nanoid';
+import { generateWaslaReference } from './wasla-reference';
 
-/** Generate a sequential order number (ORD-0001 format) */
-export function generateOrderNumber(lastNumber?: string): string {
-  if (!lastNumber) return 'ORD-0001';
-  const num = parseInt(lastNumber.replace('ORD-', ''), 10);
-  return `ORD-${String(num + 1).padStart(4, '0')}`;
-}
+/** Public order references use decimal digits; internal IDs remain opaque. */
+export const generateOrderNumber = generateWaslaReference;
 
 /** Generate a short unique ID */
 export function generateId(): string {

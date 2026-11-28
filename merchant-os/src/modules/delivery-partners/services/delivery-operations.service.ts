@@ -2,7 +2,7 @@ import { isQiadIntegration, qiadPhone } from './partner-protocol';
 import { providerAddress } from './provider-coverage';
 import { coverageSpecificity } from '@/lib/geography/regional-coverage';
 import { saudiShippingCharges } from './saudi-shipping-policy';
-import { nanoid } from "nanoid";
+import { generateWaslaReference } from "@/lib/utils/wasla-reference";
 import prisma from "@/lib/db/prisma";
 import { BusinessRuleError } from "@/lib/errors";
 import { calculateDeliveryPrice } from "./delivery-pricing.service";
@@ -92,7 +92,7 @@ export async function quotePlatformDelivery(orderId: string) {
     data: { status: "EXPIRED" },
   });
   return prisma.$transaction(
-    uniqueCandidates.slice(0, 3).map(({ rule, quote }) =>
+    uniqueCandidates.map(({ rule, quote }) =>
       prisma.deliveryQuote.create({
         data: {
           orderId,
@@ -213,9 +213,10 @@ export async function acceptDeliveryQuote(orderId: string, quoteId: string) {
     });
 
     const fee = Number(quote.fee);
+    const preserveCustomerPrice = saudi || Boolean(quote.order.requestedShippingPartnerId);
     const saudiCharges = saudi ? saudiShippingCharges({ subtotal: Number(quote.order.subtotal), discount: Number(quote.order.discount), cash: quote.order.paymentMethod === 'CASH' }) : null;
     const total =
-      saudi ? Number(quote.order.total) :
+      preserveCustomerPrice ? Number(quote.order.total) :
       Number(quote.order.subtotal) -
       Number(quote.order.discount) +
       Number(quote.order.tax) +
@@ -224,10 +225,10 @@ export async function acceptDeliveryQuote(orderId: string, quoteId: string) {
       where: { id: orderId },
       data: {
         deliveryMethod: "WASLAK_DELIVERY",
-        deliveryFee: saudi ? quote.order.deliveryFee : fee,
+        deliveryFee: preserveCustomerPrice ? quote.order.deliveryFee : fee,
         total,
-        delivery: { update: { type: "WASLAK_DELIVERY", fee: saudi ? quote.order.deliveryFee : fee } },
-        ...(!saudi && quote.order.payment
+        delivery: { update: { type: "WASLAK_DELIVERY", fee: preserveCustomerPrice ? quote.order.deliveryFee : fee } },
+        ...(!preserveCustomerPrice && quote.order.payment
           ? { payment: { update: { amount: total } } }
           : {}),
       },
@@ -238,9 +239,10 @@ export async function acceptDeliveryQuote(orderId: string, quoteId: string) {
         quoteId: quote.id,
         partnerId: quote.partnerId,
         installationId: connection.id,
-        trackingCode: `WSL-${nanoid(10).toUpperCase()}`,
+        trackingCode: generateWaslaReference('shipment'),
         fee,
         ...(saudiCharges ? { collectionFee: saudiCharges.collectionFee, feePayer: saudiCharges.feePayer, pricingPolicy: saudiCharges.pricingPolicy } : {}),
+        ...(!saudi && preserveCustomerPrice ? { feePayer: 'MERCHANT', pricingPolicy: 'merchant-customer-price-v1' } : {}),
         currency: quote.currency,
         events: { create: { status: "REQUESTED", actorType: "SYSTEM" } },
       },

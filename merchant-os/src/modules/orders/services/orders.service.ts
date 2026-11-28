@@ -14,7 +14,7 @@ import type {
   OrderFilterInput,
 } from "../schemas/orders.schemas";
 import type { OrderStatus } from "@prisma/client";
-import { nanoid } from "nanoid";
+import { generateWaslaReference } from "@/lib/utils/wasla-reference";
 import { paymentMethodChangeReason } from './payment-method-policy';
 import { getMerchantOnlinePaymentStatus } from '@/modules/paymob-payments/market-payments.service';
 import { getSalesSettings } from '@/modules/assisted-sales/service';
@@ -39,13 +39,6 @@ const VALID_STATUS_TRANSITIONS: Record<string, OrderStatus[]> = {
   REJECTED: [],
 };
 
-/**
- * Generate a human-readable order number.
- * Format: ORD-XXXXXXXX (8-char nanoid, uppercase)
- */
-function generateOrderNumber(): string {
-  return `ORD-${nanoid(8).toUpperCase()}`;
-}
 
 /** Get paginated list of orders */
 export async function getOrders(merchantId: string, filters: OrderFilterInput) {
@@ -177,7 +170,7 @@ export async function createOrder(merchantId: string, data: CreateOrderInput) {
   const total = subtotal + deliveryFee;
 
   const order = await ordersRepo.create(merchantId, {
-    orderNumber: generateOrderNumber(),
+    orderNumber: generateWaslaReference(),
     customerId,
     branchId: data.branchId,
     subtotal,
@@ -193,6 +186,7 @@ export async function createOrder(merchantId: string, data: CreateOrderInput) {
     customerCity: data.customerCity,
     customerDistrict: data.customerDistrict,
     customerAddressDescription: data.customerAddressDescription,
+    customerShortAddress: data.customerShortAddress,
     deliveryLat: data.deliveryLat,
     deliveryLng: data.deliveryLng,
     items: orderItems,
@@ -308,9 +302,10 @@ export async function editOrder(
     const state = data.customerState === undefined ? (data.customerCity !== undefined && city !== current.delivery?.city ? stateForCity(city) : current.delivery?.state ?? stateForCity(city)) : data.customerState || null;
     const district = data.customerDistrict === undefined ? current.delivery?.area ?? null : data.customerDistrict || null;
     const description = data.customerAddressDescription === undefined ? current.delivery?.notes ?? null : data.customerAddressDescription || null;
+    const shortAddress = data.customerShortAddress === undefined ? current.delivery?.shortAddress ?? null : data.customerShortAddress || null;
     const address = data.customerAddress || null;
     const geographyChanged = current.customerAddress !== address || (current.delivery?.state ?? stateForCity(current.delivery?.city)) !== state || (current.delivery?.city ?? null) !== city || (current.delivery?.area ?? null) !== district;
-    const addressChanged = geographyChanged || (current.delivery?.notes ?? null) !== description;
+    const addressChanged = geographyChanged || (current.delivery?.notes ?? null) !== description || (current.delivery?.shortAddress ?? null) !== shortAddress;
     const lat = data.deliveryLat ?? (geographyChanged ? null : current.delivery?.lat ?? null);
     const lng = data.deliveryLng ?? (geographyChanged ? null : current.delivery?.lng ?? null);
     const coordinatesChanged = (current.delivery?.lat ?? null) !== lat || (current.delivery?.lng ?? null) !== lng;
@@ -354,8 +349,8 @@ export async function editOrder(
         total,
         paymentMethod,
         delivery: { upsert: {
-          update: { address, state, city, area: district, notes: description, lat, lng, fee: data.deliveryFee },
-          create: { type: current.deliveryMethod, address, state, city, area: district, notes: description, lat, lng, fee: data.deliveryFee },
+          update: { address, shortAddress, state, city, area: district, notes: description, lat, lng, fee: data.deliveryFee },
+          create: { type: current.deliveryMethod, address, shortAddress, state, city, area: district, notes: description, lat, lng, fee: data.deliveryFee },
         } },
         ...(current.payment ? { payment: { update: { amount: total, ...(methodChanged ? { method: paymentMethod } : {}) } } } : {}),
       },

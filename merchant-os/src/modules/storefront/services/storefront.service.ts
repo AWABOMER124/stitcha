@@ -6,12 +6,13 @@ import { orderAddressFields, validateOrderAddress, getOrderDeliveryAddress } fro
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import * as storefrontRepo from '../repositories/storefront.repository';
 import type { PlaceOrderInput } from '../schemas/storefront.schemas';
-import { nanoid } from 'nanoid';
+import { generateWaslaReference } from '@/lib/utils/wasla-reference';
 import { serializePrismaObject } from '@/lib/serialization';
 import type { CustomerAccount, OrderStatus, Prisma } from '@prisma/client';
 import * as ordersRepo from '@/modules/orders/repositories/orders.repository';
 import type { PrivateEvidence } from '@/services/storage/private-evidence-input';
 import { privateStorageService } from '@/services/storage';
+import { resolveCustomerDelivery } from '@/modules/delivery-partners/services/customer-delivery-pricing.service';
 
 /**
  * Storefront service — public-facing operations.
@@ -117,7 +118,9 @@ export async function placeOrder(slug: string, data: PlaceOrderInput, evidence?:
     throw new ValidationError(`Minimum order amount is ${settings.minimumOrderAmount} ${merchant.currency}`);
   }
 
-  const orderNumber = `ORD-${nanoid(8).toUpperCase()}`;
+  const orderNumber = generateWaslaReference();
+  const shipping = await resolveCustomerDelivery(merchant.id, { ...data, state: data.customerState, city: data.customerCity, district: data.customerDistrict });
+  if (data.expectedTotal !== undefined && Math.round(data.expectedTotal * 100) !== Math.round((subtotal + shipping.fee) * 100)) throw new ValidationError('تغير إجمالي السلة. راجع أسعار المنتجات والتوصيل قبل إتمام الطلب.');
 
   let manualPayment: Parameters<typeof ordersRepo.create>[1]['manualPayment'];
   let uploadedStorageKey: string | undefined;
@@ -146,10 +149,12 @@ export async function placeOrder(slug: string, data: PlaceOrderInput, evidence?:
   try {
     order = await ordersRepo.create(merchant.id, {
       orderNumber,
+      requestedShippingPartnerId: shipping.partnerId,
+      currency: merchant.currency,
       customerId: customer.id,
       subtotal,
-      deliveryFee: 0,
-      total: subtotal,
+      deliveryFee: shipping.fee,
+      total: subtotal + shipping.fee,
       deliveryMethod: data.deliveryMethod,
       paymentMethod: data.paymentMethod,
       notes: data.notes,
@@ -160,6 +165,7 @@ export async function placeOrder(slug: string, data: PlaceOrderInput, evidence?:
       customerCity: data.customerCity,
       customerDistrict: data.customerDistrict,
       customerAddressDescription: data.customerAddressDescription,
+      customerShortAddress: data.customerShortAddress,
       deliveryLat: data.deliveryLat,
       deliveryLng: data.deliveryLng,
       items: orderItems,
@@ -331,6 +337,7 @@ export interface MobileOrderInput {
   city?: string;
   district?: string;
   addressDescription?: string;
+  shortAddress?: string;
   deliveryAddressVersion?: "2" | "3";
   deliveryLat?: number;
   deliveryLng?: number;
@@ -342,7 +349,7 @@ export interface MobileOrderInput {
  * Infers the merchant from the cart's products — a single order can only
  * belong to one merchant, matching the existing single-slug placeOrder(). */
 export async function placeOrderForAccount(account: CustomerAccount, data: MobileOrderInput) {
-  const addressResult = z.object({ ...orderAddressFields, customerAddress: z.string().trim().max(500).optional(), deliveryMethod: z.literal("MERCHANT_DELIVERY") }).superRefine(validateOrderAddress).safeParse({ customerState: data.state, customerCity: data.city, customerDistrict: data.district, customerAddressDescription: data.addressDescription, customerAddress: data.address, deliveryAddressVersion: data.deliveryAddressVersion, deliveryMethod: "MERCHANT_DELIVERY" });
+  const addressResult = z.object({ ...orderAddressFields, customerAddress: z.string().trim().max(500).optional(), deliveryMethod: z.literal("MERCHANT_DELIVERY") }).superRefine(validateOrderAddress).safeParse({ customerState: data.state, customerCity: data.city, customerDistrict: data.district, customerAddressDescription: data.addressDescription, customerShortAddress: data.shortAddress, customerAddress: data.address, deliveryAddressVersion: data.deliveryAddressVersion, deliveryMethod: "MERCHANT_DELIVERY" });
   if (!addressResult.success) throw new ValidationError(addressResult.error.issues[0]?.message || 'عنوان التوصيل غير صالح');
   const validatedAddress = addressResult.data;
   if (data.items.length === 0) throw new ValidationError('السلة فارغة');
@@ -409,12 +416,15 @@ export async function placeOrderForAccount(account: CustomerAccount, data: Mobil
     throw new ValidationError(`الحد الأدنى للطلب هو ${merchant.storefrontSettings.minimumOrderAmount} SDG`);
   }
 
+  const shipping = await resolveCustomerDelivery(merchantId, { state: validatedAddress.customerState, city: validatedAddress.customerCity, district: validatedAddress.customerDistrict, deliveryMethod: 'MERCHANT_DELIVERY', paymentMethod: 'CASH' });
   const order = await ordersRepo.create(merchantId, {
-    orderNumber: `ORD-${nanoid(8).toUpperCase()}`,
+    orderNumber: generateWaslaReference(),
+    requestedShippingPartnerId: shipping.partnerId,
+    currency: merchant.currency,
     customerId: customer.id,
     subtotal,
-    deliveryFee: 0,
-    total: subtotal,
+    deliveryFee: shipping.fee,
+    total: subtotal + shipping.fee,
     deliveryMethod: 'MERCHANT_DELIVERY',
     paymentMethod: 'CASH',
     notes: data.notes,
@@ -425,6 +435,7 @@ export async function placeOrderForAccount(account: CustomerAccount, data: Mobil
     customerCity: validatedAddress.customerCity,
     customerDistrict: validatedAddress.customerDistrict,
     customerAddressDescription: validatedAddress.customerAddressDescription,
+    customerShortAddress: validatedAddress.customerShortAddress,
     deliveryLat: data.deliveryLat,
     deliveryLng: data.deliveryLng,
     items: orderItems,

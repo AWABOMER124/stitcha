@@ -1,0 +1,14 @@
+{
+  "publisher": "Saudi Post | SPL",
+  "source": "https://splonline.com.sa/ar/open-data/",
+  "retrievedAt": "2026-11-29",
+  "regionsUrl": "https://splonline.com.sa/media/1875/area.xlsx",
+  "citiesUrl": "https://splonline.com.sa/media/1876/cities.xlsx",
+  "regionsSha256": "edf34b23a7f40d76717860c67c4b13c0d8112f949de4bfc2cf4caba2ea7783ab",
+  "citiesSha256": "fa024895d266d7210bb0aa3408dabf6bb3c5953133bf6001529542ceee72ee67",
+  "sourceCityRecords": 3077,
+  "regions": 13,
+  "displayCityNames": 3030,
+  "remoteAreaClassification": "Not supplied by SPL city data. Carrier confirmation is required.",
+  "coverageMeaning": "Geographic directory only; carrier serviceability is independent."
+}

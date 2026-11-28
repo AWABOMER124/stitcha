@@ -1,6 +1,6 @@
 import prisma from '@/lib/db/prisma';
 import { BusinessRuleError, NotFoundError, ValidationError } from '@/lib/errors';
-import { nanoid } from 'nanoid';
+import { generateWaslaReference } from '@/lib/utils/wasla-reference';
 import type { ServiceBookingStatus, ServiceFulfillmentType } from '@prisma/client';
 
 export const BOOKING_STATUS_LABELS: Record<ServiceBookingStatus, string> = {
@@ -91,7 +91,7 @@ export async function createPublicBooking(merchantSlug: string, productSlug: str
     let customer = await tx.customer.findFirst({ where: { merchantId: merchant.id, phone: input.customerPhone.trim() } });
     if (!customer) customer = await tx.customer.create({ data: { merchantId: merchant.id, name: input.customerName.trim(), phone: input.customerPhone.trim(), address: input.customerAddress?.trim() || null } });
     const order = await tx.order.create({ data: {
-      merchantId: merchant.id, orderNumber: `SRV-${nanoid(8).toUpperCase()}`, customerId: customer.id, branchId: input.branchId,
+      merchantId: merchant.id, orderNumber: generateWaslaReference(), customerId: customer.id, branchId: input.branchId,
       subtotal: product.price, deliveryFee: 0, discount: 0, tax: 0, total: product.price,
       deliveryMethod: 'PICKUP', paymentMethod: 'CASH', notes: input.note?.trim() || null,
       customerName: customer.name, customerPhone: customer.phone, customerAddress: input.customerAddress?.trim() || null,

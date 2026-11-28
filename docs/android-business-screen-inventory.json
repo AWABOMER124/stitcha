@@ -1,0 +1,553 @@
+{
+  "sourceCommit": "71d906867bc417e4db85caf6783ecd9ec0d20d58",
+  "screenCount": 78,
+  "screens": [
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/affiliates/applications"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/affiliates/onboarding"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/affiliates"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/branches"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/categories"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/complaints"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/copilot"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/crm/customers/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/crm/customers"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/crm/loyalty"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/crm"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/crm/promos"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/customers"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/delivery"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/delivery/partners/docs"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/delivery/partners"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/domains"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/exports"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/finance/online-settlements"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/finance"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/finance/settlements"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/finance/transactions"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/fulfillment"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/inbox"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/inventory"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/invoices/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/invoices"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/notifications"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/notifications/preferences"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/orders/[id]/label"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/orders/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/orders/[id]/return/label"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/orders/new"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/orders"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/products/[id]/edit"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/products/new"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/products"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/referrals"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/reports"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/sales"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/services"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/settings"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/staff"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/storefront/ai"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/storefront/customize"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/storefront"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/storefront/payments"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/subscription/checkout"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/subscription"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/support"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "merchant",
+      "route": "/dashboard/verification"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/ai-usage"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/communications"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/complaints"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/customer-subscriptions"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/delivery-partners"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/distributors/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/distributors"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/domains"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/finance"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/marketers/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/marketers/directory"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/marketers"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/merchants/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/merchants"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/online-settlements"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/orders/[id]"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/orders"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/plans"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/referrals"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/settings"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/settings/payments"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/subscription-payments"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/support"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/users"
+    },
+    {
+      "androidImplementation": "pending",
+      "apiAudit": "pending",
+      "acceptance": "pending",
+      "role": "platform",
+      "route": "/admin/verifications"
+    }
+  ],
+  "date": "2026-11-29"
+}

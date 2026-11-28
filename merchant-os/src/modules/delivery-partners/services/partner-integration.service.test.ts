@@ -29,6 +29,18 @@ beforeEach(() => {
 });
 
 describe('delivery partner HTTP contract', () => {
+  it('preserves every digit of numeric Wasla references in the signed carrier payload', async () => {
+    const numeric = { ...shipment, trackingCode: '29876543210987654321', order: { ...shipment.order, orderNumber: '19876543210987654321', delivery: { ...shipment.order.delivery, shortAddress: 'RYSA1654' } },
+      partner: { ...shipment.partner, providerConfig: { ...shipment.partner.providerConfig, integrationMode: 'APP_V1',
+        clientId: 'wsl_app_client', outboundWebhookUrl: 'https://carrier.example/events', webhookSigningSecret: 'encrypted' } } };
+    tx.platformShipment.findUniqueOrThrow.mockReset().mockResolvedValue(numeric);
+    await dispatchShipmentToPartner('shipment_1');
+    const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(body.shipment.trackingCode).toBe('29876543210987654321');
+    expect(body.shipment.orderNumber).toBe('19876543210987654321');
+    expect(body.packages[0].reference).toBe('19876543210987654321');
+    expect(body.recipient).toMatchObject({ shortAddress: 'RYSA1654', address: 'RYSA1654، شارع الاختبار، مبنى 7' });
+  });
   it('sends APP_V1 city and district with null locations when coordinates are not supplied', async () => {
     const appShipment = { ...shipment, order: { ...shipment.order, branch: { ...shipment.order.branch, lat: null, lng: null },
       delivery: { ...shipment.order.delivery, lat: null, lng: null } },

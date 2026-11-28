@@ -2,6 +2,7 @@ import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { createHmac, randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { hash } from 'bcryptjs';
+import { SAUDI_REGIONS } from '@/lib/geography/saudi';
 import prisma from '@/lib/db/prisma';
 import { encryptSecret } from '@/lib/crypto/secret';
 import { setMerchantPartner, syncMerchantInstallation } from './installation-sync.service';
@@ -17,8 +18,9 @@ const origin = process.env.PSL_ACCEPTANCE_RPC_ORIGIN;
 const partnerId = 'psl-acceptance-partner', clientId = 'psl-acceptance-client', secret = 'synthetic-psl-signing-secret';
 const endpoint = 'https://api-psl.qiad.cloud/api/method/qiad_logistics.wassla_webhooks.receive';
 const nativeFetch = globalThis.fetch;
-let merchantId: string, installationId: string, orderId: string, shipmentId: string, returnId: string;
+let merchantId: string, installationId: string, orderId: string, shipmentId: string, returnId: string, orderNumber: string;
 const suffix = randomUUID().slice(0, 8);
+const directoryCity = SAUDI_REGIONS.find(r => r.name === 'الرياض')!.cities.find(c => c.id.startsWith('SA-SPL-'))!.name;
 async function waitFor<T>(get: () => Promise<T>, matches: (value: T) => boolean) {
   const until = Date.now() + 120000;
   while (Date.now() < until) { const value = await get(); if (matches(value)) return value; await new Promise(resolve => setTimeout(resolve, 1000)); }
@@ -51,8 +53,8 @@ describe.skipIf(!origin)('WASLA ↔ current PSL image over isolated HTTP', () =>
     await prisma.deliveryPartnerProviderConfig.upsert({ where: { partnerId }, update: config, create: { partnerId, ...config } });
     const area = await prisma.deliveryPartnerServiceArea.create({ data: { partnerId, name: 'Synthetic Riyadh', code: `PSL-${suffix}`, state: 'الرياض', allCities: true, allDistricts: true } });
     await prisma.deliveryPartnerPricingRule.create({ data: { partnerId, serviceAreaId: area.id, baseFee: 20, perKmFee: 0, currency: 'SAR' } });
-    const order = await placeOrder(merchant.slug, placeOrderSchema.parse({ customerName: 'Synthetic recipient', customerPhone: '0500000000', customerState: 'الرياض', customerCity: 'الرياض', customerDistrict: 'العليا', customerAddress: 'شارع الاختبار، مبنى 7', customerAddressDescription: 'بجوار المعلم التجريبي', deliveryAddressVersion: '3', deliveryMethod: 'MERCHANT_DELIVERY', paymentMethod: 'CASH', items: [{ productId: product.id, quantity: 1 }] }));
-    orderId = order.orderId; await prisma.order.update({ where: { id: orderId }, data: { status: 'READY' } });
+    const order = await placeOrder(merchant.slug, placeOrderSchema.parse({ customerName: 'Synthetic recipient', customerPhone: '0500000000', customerState: 'الرياض', customerCity: directoryCity, customerShortAddress: 'RYSA1654', deliveryLat: 24.7136, deliveryLng: 46.6753, customerDistrict: 'العليا', customerAddress: 'شارع الاختبار، مبنى 7', customerAddressDescription: 'بجوار المعلم التجريبي', deliveryAddressVersion: '3', deliveryMethod: 'MERCHANT_DELIVERY', paymentMethod: 'CASH', items: [{ productId: product.id, quantity: 1 }] }));
+    orderId = order.orderId; orderNumber = order.orderNumber; await prisma.order.update({ where: { id: orderId }, data: { status: 'READY' } });
   }, 60000);
   afterAll(() => vi.unstubAllGlobals());
   it('registers only the opted-in Saudi store, dispatches once and prints the native Pearl Star waybill', async () => {
@@ -63,9 +65,12 @@ describe.skipIf(!origin)('WASLA ↔ current PSL image over isolated HTTP', () =>
     const shipment = await acceptDeliveryQuote(orderId, quotes[0].id); shipmentId = shipment.id;
     const ready = await waitFor(() => prisma.platformShipment.findUniqueOrThrow({ where: { id: shipment.id } }), row => Boolean(row.providerReference));
     const native = await control('acceptance.inspect', shipmentId);
-    expect(native).toMatchObject({ name: ready.providerReference, recipient_state: 'الرياض', recipient_city: 'الرياض', recipient_district: 'العليا', currency: 'SAR', wasla_fee_payer: 'MERCHANT' });
+    expect(native).toMatchObject({ name: ready.providerReference, recipient_state: 'الرياض', recipient_city: directoryCity, recipient_district: 'العليا', currency: 'SAR', wasla_fee_payer: 'MERCHANT', shipment_reference: orderNumber });
     expect(Number(native.cod_amount)).toBe(100); expect(Number(native.wasla_shipping_fee)).toBe(20); expect(Number(native.wasla_collection_fee)).toBe(2);
     expect(native.recipient_address).toContain('مبنى 7');
+    expect(native.recipient_address).toContain('RYSA1654');
+    expect(Number(native.recipient_latitude)).toBeCloseTo(24.7136, 6); expect(Number(native.recipient_longitude)).toBeCloseTo(46.6753, 6);
+    expect(shipment.trackingCode).toMatch(/^2\d{19}$/);
     const pdf = await merchantWaybill(merchantId, orderId); expect(pdf.bytes.byteLength).toBeGreaterThan(1000); await writeFile('/tmp/psl-outbound.pdf', Buffer.from(pdf.bytes));
     await expect(merchantWaybill('another-store', orderId)).rejects.toThrow();
   }, 180000);
@@ -78,7 +83,7 @@ describe.skipIf(!origin)('WASLA ↔ current PSL image over isolated HTTP', () =>
     await recordPartnerCod(partnerId, 'synthetic-operator', shipmentId, 'COLLECTED', { amount: 100, currency: 'SAR', reference: 'synthetic-collected' });
     await recordPartnerCod(partnerId, 'synthetic-operator', shipmentId, 'REMITTED', { amount: 100, currency: 'SAR', reference: 'synthetic-remitted' });
     await confirmMerchantCod(merchantId, 'synthetic-merchant', shipmentId);
-    const returned = await createReturnShipment(merchantId, orderId, { customerName: 'Synthetic return recipient', customerPhone: '+966500000000', customerState: 'الرياض', customerCity: 'الرياض', customerDistrict: 'العليا', customerAddress: 'عنوان متجر الرجيع، مبنى 1', reason: 'طلب استرجاع تجريبي' });
+    const returned = await createReturnShipment(merchantId, orderId, { customerName: 'Synthetic return recipient', customerPhone: '+966500000000', customerState: 'الرياض', customerCity: directoryCity, customerShortAddress: 'RYSA1654', customerDistrict: 'العليا', customerAddress: 'عنوان متجر الرجيع، مبنى 1', reason: 'طلب استرجاع تجريبي' });
     returnId = returned.id; await dispatchReturnShipment(returnId);
     await waitFor(() => prisma.platformReturnShipment.findUniqueOrThrow({ where: { id: returnId } }), row => Boolean(row.providerReference));
     const native = await control('acceptance.inspect', returnId);
