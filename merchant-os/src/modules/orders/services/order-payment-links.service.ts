@@ -17,8 +17,11 @@ export async function prepareOrderPaymentLink(merchantId: string, orderId: strin
       await tx.order.update({ where: { id: order.id }, data: { paymentLinkToken: token } });
       await tx.orderStatusHistory.create({ data: { orderId, status: order.status, changedById: userId, note: 'تجهيز رابط دفع خاص بالمبلغ المثبت' } });
     }
+    let phone = (order.customerPhone || order.customer.phone || '').replace(/\D/g, '').replace(/^00/, '');
+    if (order.merchant.subscriptionMarket === 'SA' && /^0?5\d{8}$/.test(phone)) phone = `966${phone.replace(/^0/, '')}`;
+    if (order.merchant.subscriptionMarket === 'SD' && /^09\d{8}$/.test(phone)) phone = `249${phone.slice(1)}`;
     return { path: order.salesQuote ? `/pay/${order.salesQuote.token}` : `/pay/order/${token}`, total: Number(order.total), currency: order.merchant.currency,
-      customerName: order.customerName || order.customer.name, customerPhone: order.customerPhone || order.customer.phone, storeName: order.merchant.name };
+      customerName: order.customerName || order.customer.name, customerPhone: phone, storeName: order.merchant.name };
   });
 }
 
