@@ -199,11 +199,13 @@ class _BusinessOrderDetailState extends State<BusinessOrderDetail> {
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
       final order = snapshot.data!, items = order['items'] as List;
       return ListView(padding: const EdgeInsets.all(20), children: [
-        SelectableText('#${order['orderNumber']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 8),
+        Semantics(label: 'رقم الطلب ${order['orderNumber']}', child: ExcludeSemantics(child:
+          SelectableText('#${order['orderNumber']}', textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: Theme.of(context).textTheme.titleLarge))), const SizedBox(height: 8),
         Text(orderStatusLabel(order['status'] as String)), const SizedBox(height: 20),
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(order['customerName'] as String? ?? 'عميل'), const SizedBox(height: 8),
-          SelectableText(order['customerPhone'] as String? ?? ''), const SizedBox(height: 8), Text(order['customerAddress'] as String? ?? ''),
+          Semantics(label: 'رقم الجوال ${order['customerPhone'] ?? ''}', child: ExcludeSemantics(child:
+            SelectableText(order['customerPhone'] as String? ?? '', textDirection: TextDirection.ltr, textAlign: TextAlign.right))), const SizedBox(height: 8), Text(order['customerAddress'] as String? ?? ''),
         ]))),
         for (final item in items) Card(child: ListTile(title: Text(item['name'] as String), subtitle: Text('الكمية: ${item['quantity']}'), trailing: Text('${item['total']} ${order['currency']}'))),
         const SizedBox(height: 16), Text('الإجمالي: ${order['total']} ${order['currency']}', style: Theme.of(context).textTheme.titleLarge),

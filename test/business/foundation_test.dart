@@ -28,7 +28,7 @@ class FakeRepository implements BusinessRepository {
     if (pending != null) return pending!.future;
     if (path == 'overview') return {'cards': [{'label': 'الطلبات', 'value': 3}]};
     if (path == 'orders') return {'items': [{'id': 'one', 'orderNumber': '12260293423119443488', 'customerName': 'عميل التجربة', 'status': 'NEW', 'total': '150.00', 'currency': 'SAR'}], 'hasMore': false};
-    if (path == 'orders/one') return {'orderNumber': '12260293423119443488', 'status': 'NEW', 'total': '150.00', 'currency': 'SAR', 'items': [], 'notes': 'تجربة'};
+    if (path == 'orders/one') return {'orderNumber': '12260293423119443488', 'customerPhone': '+966500000001', 'status': 'NEW', 'total': '150.00', 'currency': 'SAR', 'items': [], 'notes': 'تجربة'};
     return {'items': [], 'hasMore': false};
   }
 }
@@ -72,6 +72,8 @@ void main() {
    await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle();
    await tester.tap(find.byIcon(Icons.receipt_long_outlined)); await tester.pumpAndSettle();
    await tester.tap(find.text('#12260293423119443488')); await tester.pumpAndSettle(); expect(find.text('تفاصيل الطلب'), findsOneWidget);
+   expect(tester.widget<SelectableText>(find.widgetWithText(SelectableText, '+966500000001')).textDirection, TextDirection.ltr);
+   expect(tester.widget<SelectableText>(find.widgetWithText(SelectableText, '#12260293423119443488')).textDirection, TextDirection.ltr);
    await c.logout(); await tester.pumpAndSettle(); expect(find.text('تفاصيل الطلب'), findsNothing); expect(find.widgetWithText(FilledButton, 'تسجيل الدخول'), findsOneWidget); expect(tester.takeException(), isNull);
  });
  testWidgets('platform staff see merchants rather than merchant orders', (tester) async {
