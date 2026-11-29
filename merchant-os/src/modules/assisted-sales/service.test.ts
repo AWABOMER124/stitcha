@@ -56,8 +56,14 @@ describe('sales access and price approvals', () => {
   it('revokes feature access immediately and respects custom roles', async () => {
     m.db.salesSettings.findUnique.mockResolvedValueOnce({ config: { ...DEFAULT_SALES_SETTINGS, staffRules: [{ userId: auth.userId, discountPercent: 5, disabled: true }] } });
     await expect(salesAccess(auth)).rejects.toThrow('إيقاف');
-    m.db.merchantUser.findUnique.mockResolvedValueOnce({ isActive: true, role: 'CASHIER', assignedRole: { permissions: [{ permission: { name: 'products:read' } }] } });
+    m.db.merchantUser.findUnique.mockResolvedValueOnce({ isActive: true, role: 'CASHIER', assignedRole: { merchantId: auth.merchantId, permissions: [{ permission: { name: 'products:read' } }] } });
     await expect(saveQuote(auth, input)).rejects.toThrow('صلاحية');
+  });
+  it('does not grant default permissions to an empty custom role or an unowned owner-role membership', async () => {
+    m.db.merchantUser.findUnique.mockResolvedValueOnce({ isActive: true, isOwner: false, role: 'CASHIER', assignedRole: { merchantId: auth.merchantId, permissions: [] } });
+    await expect(saveQuote(auth, input)).rejects.toThrow('صلاحية');
+    m.db.merchantUser.findUnique.mockResolvedValueOnce({ isActive: true, isOwner: false, role: 'MERCHANT_OWNER', assignedRole: null });
+    expect((await salesAccess(auth)).owner).toBe(false);
   });
   it('requires approval above the per-staff discount threshold', async () => {
     const result = await saveQuote(auth, input);

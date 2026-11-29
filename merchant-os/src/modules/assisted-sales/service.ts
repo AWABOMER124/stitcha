@@ -25,9 +25,11 @@ export async function salesAccess(auth: AuthContext, write = false) {
     getSalesSettings(auth.merchantId),
   ]);
   if (!membership?.isActive) throw new ForbiddenError('عضوية الفريق غير مفعلة.');
-  const owner = membership.isOwner || membership.role === 'MERCHANT_OWNER';
-  const custom = membership.assignedRole?.permissions.map(p => p.permission.name) ?? [];
-  const permissions = custom.length ? custom : ROLE_PERMISSIONS[membership.role];
+  const owner = membership.isOwner;
+  const role = membership.role === 'MERCHANT_OWNER' && !owner ? 'CASHIER' : membership.role;
+  const permissions = membership.assignedRole
+    ? membership.assignedRole.merchantId === auth.merchantId ? membership.assignedRole.permissions.map(p => p.permission.name) : []
+    : ROLE_PERMISSIONS[role];
   if (!owner && !permissions.includes(write ? 'orders:create' : 'orders:read')) throw new ForbiddenError('لا تملك صلاحية إدارة المبيعات.');
   const rule = settings.staffRules.find(r => r.userId === auth.userId);
   if (!owner && rule?.disabled) throw new ForbiddenError('تم إيقاف وصولك للمبيعات الخاصة.');
