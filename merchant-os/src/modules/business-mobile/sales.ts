@@ -55,7 +55,8 @@ export async function businessSalesDetail(context: BusinessContext, userId: stri
  if (!row) throw new NotFoundError('العرض');
  const canWrite = context.role === 'MERCHANT_OWNER' || context.permissions.includes('orders:create');
  const state = quoteState(row), canManage = canWrite && !row.orderId && row.status !== 'CANCELLED' && (access.canViewAll || row.createdById === userId);
- const link = state === 'OPEN' && row.token ? `${origin}/pay/${row.token}` : null;
+ const payable = state === 'OPEN' || row.paymentMethod === 'ONLINE' && ['CONVERTED', 'PAYMENT_FAILED'].includes(state);
+ const link = payable && row.token ? `${origin}/pay/${row.token}` : null;
  return { id: row.id, version: row.version, customerName: row.customerName, customerPhone: row.customerPhone,
   items: row.items, deliveryFee: Number(row.deliveryFee), total: Number(row.total), currency: row.currency,
   paymentMethod: row.paymentMethod, deliveryMethod: row.deliveryMethod, notes: row.notes ?? '', state,

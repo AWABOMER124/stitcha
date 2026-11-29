@@ -23,7 +23,11 @@ beforeAll(async () => {
  context = { id: 'merchant:' + merchant, kind: 'merchant', merchantId: merchant, branchId: null, name: 'Synthetic mobile sales', role: 'CASHIER', permissions: ['orders:create', 'orders:read'] };
 }, 30000);
 afterAll(async () => {
- if (merchant) await prisma.merchant.delete({ where: { id: merchant } });
+ if (merchant) {
+  await prisma.salesQuote.deleteMany({ where: { merchantId: merchant } });
+  await prisma.order.deleteMany({ where: { merchantId: merchant } });
+  await prisma.merchant.delete({ where: { id: merchant } });
+ }
  await prisma.user.deleteMany({ where: { id: { in: [owner, staff, otherStaff].filter(Boolean) } } });
  if (plan) await prisma.merchantPlan.delete({ where: { id: plan } });
 });
@@ -69,5 +73,17 @@ describe('mobile assisted sales', () => {
   await expect(businessSalesCreate(context, staff, { requestKey: key(), quote: { ...quote(), items: [{ productId: 'cm00000000000000000000001', quantity: 1, unitPrice: 1 }] } })).rejects.toThrow();
   const products = await businessSalesProducts(context, staff, new URL('https://synthetic.example?q=منتج'));
   expect(products.items.map(p => p.id)).toEqual([product]);
+ });
+ it('can resend a pending online order link but hides it once paid', async () => {
+  const sale = await businessSalesCreate(context, staff, { requestKey: key(), quote: quote() });
+  const customer = await prisma.customer.create({ data: { merchantId: merchant, name: 'Synthetic pending customer', phone: '+966500000002' } });
+  const order = await prisma.order.create({ data: { merchantId: merchant, customerId: customer.id, orderNumber: '1' + Date.now() + key().slice(0, 6), customerName: 'Synthetic pending customer', paymentMethod: 'ONLINE', deliveryMethod: 'PICKUP', subtotal: 180, deliveryFee: 20, total: 200, payment: { create: { method: 'ONLINE', status: 'PENDING', amount: 200 } } } });
+  await prisma.salesQuote.update({ where: { id: sale.id }, data: { orderId: order.id, status: 'CONVERTED' } });
+  const pending = await businessSalesDetail(context, staff, sale.id, 'https://synthetic.example');
+  expect(pending.state).toBe('CONVERTED'); expect(pending.link).toContain('/pay/'); expect(pending.canEdit).toBe(false);
+  // Synthetic database-only payment state; no provider call or real charge.
+  await prisma.payment.update({ where: { orderId: order.id }, data: { status: 'COMPLETED' } });
+  const paid = await businessSalesDetail(context, staff, sale.id, 'https://synthetic.example');
+  expect(paid.state).toBe('PAID'); expect(paid.link).toBeNull();
  });
 });
