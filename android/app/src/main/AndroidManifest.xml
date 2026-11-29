@@ -3,6 +3,7 @@
     <application
         android:label="${appDisplayName}"
         android:usesCleartextTraffic="${allowCleartext}"
+        android:allowBackup="${allowBackup}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

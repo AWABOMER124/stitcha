@@ -60,6 +60,7 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey.orEmpty()
         manifestPlaceholders["appDisplayName"] = if (isBusinessBuild) "وصلة للأعمال" else "WASLA"
         manifestPlaceholders["allowCleartext"] = if (isBusinessBuild && !isReleaseBuild) "true" else "false"
+        manifestPlaceholders["allowBackup"] = if (isBusinessBuild) "false" else "true"
     }
 
     buildTypes {

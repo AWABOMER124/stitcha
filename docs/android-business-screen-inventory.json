@@ -213,9 +213,9 @@
       "route": "/dashboard/orders/[id]/label"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "merchant",
       "route": "/dashboard/orders/[id]"
     },
@@ -234,16 +234,16 @@
       "route": "/dashboard/orders/new"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "merchant",
       "route": "/dashboard/orders"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "merchant",
       "route": "/dashboard"
     },
@@ -458,9 +458,9 @@
       "route": "/admin/merchants/[id]"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "platform",
       "route": "/admin/merchants"
     },
@@ -486,9 +486,9 @@
       "route": "/admin/orders"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "platform",
       "route": "/admin"
     },
@@ -549,5 +549,15 @@
       "route": "/admin/verifications"
     }
   ],
-  "date": "2026-11-29"
+  "date": "2026-11-29",
+  "nativeFoundationScreens": [
+    "login",
+    "contextSelection",
+    "merchantOverview",
+    "merchantOrders",
+    "orderDetails",
+    "platformOverview",
+    "platformMerchants",
+    "account"
+  ]
 }

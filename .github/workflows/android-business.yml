@@ -3,6 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/android-business-foundation-20261129]
+    paths:
+      - 'lib/business/**'
+      - 'lib/main_business.dart'
+      - 'android/**'
+      - 'test/business/**'
+      - 'pubspec.*'
+      - '.github/workflows/android-business.yml'
 permissions:
   contents: read
 concurrency:
