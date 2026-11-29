@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
     salesQuote: { findFirst: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), create: vi.fn(), update: vi.fn() },
     salesQuoteEvent: { create: vi.fn() }, customer: { findFirst: vi.fn(), create: vi.fn() },
     order: { findUniqueOrThrow: vi.fn(), update: vi.fn() }, $queryRaw: vi.fn(), $transaction: vi.fn(),
+    branch: { findFirst: vi.fn() },
   }, entitlement: vi.fn(), gatewayStatus: vi.fn(), checkout: vi.fn(), createOrder: vi.fn(),
 }));
 vi.mock('@/lib/db/prisma', () => ({ default: m.db }));
@@ -102,6 +103,16 @@ describe('sales access and price approvals', () => {
 
 describe('guest checkout and order identity', () => {
   const address = { city: 'الرياض', district: 'النرجس', address: 'شارع الاختبار مبنى ١' };
+  it('assigns the resulting order to the creator branch and rejects unavailable or foreign branches', async () => {
+    m.db.merchantUser.findUnique.mockResolvedValue({ branchId: 'branch-one' });
+    m.db.branch.findFirst.mockResolvedValue({ id: 'branch-one' });
+    await checkoutQuote(baseQuote.token, address, 'https://store.example');
+    expect(m.createOrder).toHaveBeenCalledWith(auth.merchantId, expect.objectContaining({ branchId: 'branch-one' }), m.db);
+    expect(m.db.branch.findFirst).toHaveBeenCalledWith({ where: { id: 'branch-one', merchantId: auth.merchantId, isActive: true }, select: { id: true } });
+    m.createOrder.mockClear(); m.db.branch.findFirst.mockResolvedValue(null);
+    await expect(checkoutQuote(baseQuote.token, address, 'https://store.example')).rejects.toThrow('فرع');
+    expect(m.createOrder).not.toHaveBeenCalled();
+  });
   it('saves recipient corrections and the complete delivery point without changing the quote amount', async () => {
     await checkoutQuote(baseQuote.token, { ...address, customerName: 'مستلم الطلب', customerPhone: '+966 511-111-111', state: 'منطقة الرياض', description: 'الدور الثاني', lat: 24.7, lng: 46.6 }, 'https://store.example');
     expect(m.db.customer.findFirst).toHaveBeenCalledWith({ where: { merchantId: auth.merchantId, phone: '+966511111111' } });

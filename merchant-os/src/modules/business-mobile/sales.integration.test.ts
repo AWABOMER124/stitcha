@@ -81,6 +81,9 @@ describe('mobile assisted sales', () => {
   await prisma.salesQuote.update({ where: { id: sale.id }, data: { orderId: order.id, status: 'CONVERTED' } });
   const pending = await businessSalesDetail(context, staff, sale.id, 'https://synthetic.example');
   expect(pending.state).toBe('CONVERTED'); expect(pending.link).toContain('/pay/'); expect(pending.canEdit).toBe(false);
+  await prisma.payment.update({ where: { orderId: order.id }, data: { status: 'FAILED' } });
+  const failed = await businessSalesDetail(context, staff, sale.id, 'https://synthetic.example');
+  expect(failed.state).toBe('PAYMENT_FAILED'); expect(failed.link).toBeNull();
   // Synthetic database-only payment state; no provider call or real charge.
   await prisma.payment.update({ where: { orderId: order.id }, data: { status: 'COMPLETED' } });
   const paid = await businessSalesDetail(context, staff, sale.id, 'https://synthetic.example');

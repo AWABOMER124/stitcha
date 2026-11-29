@@ -142,8 +142,15 @@ export async function checkoutQuote(token: string, input: unknown, origin: strin
     await tx.$queryRaw`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${quote.merchantId + ':' + customerPhone}))) AS sales_customer_lock`;
     const customer = await tx.customer.findFirst({ where: { merchantId: quote.merchantId, phone: customerPhone } })
       ?? await tx.customer.create({ data: { merchantId: quote.merchantId, name: customerName, phone: customerPhone } });
+    // Resolve the creator's current branch on the server. Otherwise a branch
+    // employee can close the sale but cannot see the resulting unassigned order.
+    const creator = await tx.merchantUser.findUnique({ where: { userId_merchantId: { userId: quote.createdById, merchantId: quote.merchantId } }, select: { branchId: true } });
+    const branchId = creator?.branchId ?? undefined;
+    if (branchId && !await tx.branch.findFirst({ where: { id: branchId, merchantId: quote.merchantId, isActive: true }, select: { id: true } })) {
+      throw new BusinessRuleError('فرع تجهيز العرض غير متاح. تواصل مع المتجر لتحديث العرض.');
+    }
     const created = await ordersRepo.create(quote.merchantId, {
-      orderNumber: generateWaslaReference(), customerId: customer.id,
+      orderNumber: generateWaslaReference(), customerId: customer.id, branchId,
       subtotal: Number(quote.subtotal), deliveryFee: Number(quote.deliveryFee), total: Number(quote.total), currency: quote.currency,
       customerName, customerPhone,
       customerAddress: address.address, customerState: address.state, customerCity: address.city, customerDistrict: address.district,
