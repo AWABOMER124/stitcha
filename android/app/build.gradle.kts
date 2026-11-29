@@ -1,5 +1,6 @@
 import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
 
 plugins {
     id("com.android.application")
@@ -17,6 +18,19 @@ val dartDefinitions = (project.findProperty("dart-defines") as? String).orEmpty(
     }
 val isBusinessBuild = dartDefinitions.contains("WASLA_BUSINESS=true")
 if (!isBusinessBuild) apply(plugin = "com.google.gms.google-services")
+
+// This locked plugin still declares API 33, while Flutter's AndroidX
+// dependencies require API 34+. Configure its supported DSL lifecycle;
+// retain its minSdk and targetSdk and keep AAR compatibility checks enabled.
+rootProject.subprojects {
+    if (name == "connectivity_plus") {
+        plugins.withId("com.android.library") {
+            extensions.getByType(LibraryAndroidComponentsExtension::class.java).finalizeDsl { library ->
+                library.compileSdk = 36
+            }
+        }
+    }
+}
 
 val mapsApiKey = providers.gradleProperty("MAPS_API_KEY")
     .orElse(providers.environmentVariable("MAPS_API_KEY"))
