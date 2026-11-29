@@ -198,9 +198,9 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
       // ListView may unmount fields above the viewport. Validate every
       // controller as well as the currently mounted form fields.
       String? invalid;
-      if (name.text.trim().length < 2 || name.text.trim().length > 120) invalid = 'أدخل اسم العميل من 2 إلى 120 حرفًا.';
-      else if (!RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone.text.trim())) invalid = 'راجع جوال العميل مع رمز الدولة.';
-      else if (lines.isEmpty) invalid = 'أضف منتجًا واحدًا على الأقل.';
+      if (name.text.trim().length < 2 || name.text.trim().length > 120) { invalid = 'أدخل اسم العميل من 2 إلى 120 حرفًا.'; }
+      else if (!RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone.text.trim())) { invalid = 'راجع جوال العميل مع رمز الدولة.'; }
+      else if (lines.isEmpty) { invalid = 'أضف منتجًا واحدًا على الأقل.'; }
       for (final line in lines) {
         final quantity = int.tryParse(line.quantity.text);
         if (quantity == null || quantity < 1 || quantity > 10000 || money(line.price.text) != null) invalid ??= 'راجع كمية وسعر ${line.name}.';

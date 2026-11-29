@@ -22,6 +22,16 @@ class SalesRepository extends FakeRepository {
   }
 }
 void main() {
+ testWidgets('offscreen customer fields are still validated at save', (tester) async {
+   tester.view.physicalSize = const Size(360, 740); tester.view.devicePixelRatio = 1;
+   addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
+   final repo = SalesRepository(), controller = BusinessController(SalesRepository());
+   final c = BusinessController(repo); await c.login('employee', 'correct'); c.choose(owner);
+   await tester.pumpWidget(MaterialApp(home: BusinessSaleEditor(controller: c))); await tester.pumpAndSettle();
+   await tester.scrollUntilVisible(find.text('حفظ العرض ومراجعة الرابط'), 250); await tester.tap(find.text('حفظ العرض ومراجعة الرابط')); await tester.pumpAndSettle();
+   expect(repo.writes, isEmpty); expect(find.text('أدخل اسم العميل من 2 إلى 120 حرفًا.'), findsOneWidget);
+   expect(tester.takeException(), isNull); c.dispose(); controller.dispose();
+ });
  testWidgets('small phone validates customer and keeps the same create request after connection loss', (tester) async {
    tester.view.physicalSize = const Size(360, 740); tester.view.devicePixelRatio = 1;
    addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);

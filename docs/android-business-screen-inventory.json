@@ -283,9 +283,9 @@
       "route": "/dashboard/reports"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "assisted-sales implemented; device acceptance pending",
+      "apiAudit": "merchant and staff scoped business API",
+      "acceptance": "pending latest CI and isolated workflow",
       "role": "merchant",
       "route": "/dashboard/sales"
     },
@@ -559,5 +559,13 @@
     "platformOverview",
     "platformMerchants",
     "account"
+  ],
+  "nativeSalesScreens": [
+    "salesList",
+    "saleEditor",
+    "saleDetail",
+    "productPicker",
+    "approvalConfirmation",
+    "androidShareChooser"
   ]
 }
