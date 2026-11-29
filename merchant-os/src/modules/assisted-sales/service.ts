@@ -45,7 +45,7 @@ export async function saveSalesSettings(auth: AuthContext, input: unknown) {
   await prisma.salesSettings.upsert({ where: { merchantId: auth.merchantId }, create: { merchantId: auth.merchantId, config }, update: { config } });
 }
 
-export async function saveQuote(auth: AuthContext, input: unknown, id?: string, version?: number) {
+export async function saveQuote(auth: AuthContext, input: unknown, id?: string, version?: number, creation?: { id: string; fingerprint: string }) {
   const access = await salesAccess(auth, true);
   if (!access.settings.enabled) throw new BusinessRuleError('المبيعات الخاصة متوقفة من إعدادات المتجر.');
   const data = quoteInputSchema.parse(input);
@@ -53,6 +53,18 @@ export async function saveQuote(auth: AuthContext, input: unknown, id?: string, 
   if (data.deliveryMethod === 'PICKUP' && !access.settings.allowPickup) throw new BusinessRuleError('الاستلام من المتجر غير مسموح.');
   if (data.deliveryMethod === 'PICKUP' && data.deliveryFee !== 0) throw new BusinessRuleError('الاستلام من المتجر بدون رسوم شحن.');
   return prisma.$transaction(async tx => {
+    // Mobile retries use a stable, tenant/user-scoped ID. The lock covers the
+    // check and insert, so concurrent retries cannot create duplicate offers.
+    if (creation && !id) {
+      await tx.$queryRaw`SELECT 1::int FROM (SELECT pg_advisory_xact_lock(hashtext(${creation.id}))) AS mobile_quote_lock`;
+      const existing = await tx.salesQuote.findUnique({ where: { id: creation.id }, include: { events: { where: { type: 'CREATED' }, take: 1 } } });
+      if (existing) {
+        const details = existing.events[0]?.details as { mobileFingerprint?: string } | null;
+        if (existing.merchantId !== auth.merchantId || existing.createdById !== auth.userId || details?.mobileFingerprint !== creation.fingerprint) throw new ConflictError('تم استخدام الطلب ببيانات مختلفة. افتح عرضًا جديدًا.');
+        return { id: existing.id, status: existing.status, token: existing.status === 'OPEN' ? existing.token : null,
+          customerName: existing.customerName, customerPhone: existing.customerPhone, total: Number(existing.total), currency: existing.currency };
+      }
+    }
     if (id) await tx.$queryRaw`SELECT id FROM sales_quotes WHERE id = ${id} AND "merchantId" = ${auth.merchantId} FOR UPDATE`;
     const current = id ? await tx.salesQuote.findFirst({ where: { id, merchantId: auth.merchantId } }) : null;
     if (id && (!current || (!access.canViewAll && current.createdById !== auth.userId))) throw new NotFoundError('العرض');
@@ -75,8 +87,8 @@ export async function saveQuote(auth: AuthContext, input: unknown, id?: string, 
       notes: data.notes, terms: access.settings.terms, expiresAt: new Date(Date.now() + data.expiryHours * 3600000), status,
       approvedById: null, token: randomBytes(32).toString('hex') };
     const quote = current ? await tx.salesQuote.update({ where: { id: current.id }, data: { ...values, version: { increment: 1 } } })
-      : await tx.salesQuote.create({ data: { ...values, merchantId: auth.merchantId, createdById: auth.userId } });
-    await tx.salesQuoteEvent.create({ data: { quoteId: quote.id, actorId: auth.userId, type: current ? 'REVISED' : 'CREATED', details: { version: quote.version, total: prices.total, status } } });
+      : await tx.salesQuote.create({ data: { ...values, ...(creation ? { id: creation.id } : {}), merchantId: auth.merchantId, createdById: auth.userId } });
+    await tx.salesQuoteEvent.create({ data: { quoteId: quote.id, actorId: auth.userId, type: current ? 'REVISED' : 'CREATED', details: { version: quote.version, total: prices.total, status, ...(creation ? { mobileFingerprint: creation.fingerprint } : {}) } } });
     return { id: quote.id, status, token: status === 'OPEN' ? quote.token : null, customerName: quote.customerName,
       customerPhone: quote.customerPhone, total: prices.total, currency: quote.currency };
   });

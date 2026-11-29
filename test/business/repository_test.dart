@@ -11,6 +11,22 @@ const storageKey = 'wasla_business_credentials_v1';
 void main() {
  TestWidgetsFlutterBinding.ensureInitialized();
  setUp(() => FlutterSecureStorage.setMockInitialValues({storageKey: jsonEncode({'accessToken': 'old-access', 'refreshToken': 'old-refresh'})}));
+ test('a failed business write is sent once without automatic refresh or retry', () async {
+   var writes = 0, refreshes = 0;
+   final dio = Dio(BaseOptions(baseUrl: 'https://business.example.test/'));
+   dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+     if (options.path == 'sales') {
+       writes++;
+       expect(options.headers['X-Wasla-Context'], context.id);
+       handler.reject(DioException(requestOptions: options, type: DioExceptionType.connectionTimeout)); return;
+     }
+     if (options.path == 'auth/refresh') refreshes++;
+     handler.resolve(Response(requestOptions: options, statusCode: 200, data: {'data': {'user': {'name': 'Employee'}, 'contexts': <dynamic>[]}}));
+   }));
+   final api = BusinessApi(client: dio); await api.restore();
+   await expectLater(api.post('sales', context, {'requestKey': 'a' * 32}), throwsA(isA<BusinessFailure>()));
+   expect(writes, 1); expect(refreshes, 0);
+ });
  test('parallel expired GET requests share one token rotation', () async {
    final dio = Dio(BaseOptions(baseUrl: 'https://business.example.test/'));
    final gate = Completer<void>(); var expired = false, refreshes = 0;

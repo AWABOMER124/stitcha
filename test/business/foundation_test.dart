@@ -10,6 +10,8 @@ const owner = WorkContext(id: 'merchant:one', name: 'متجر التجربة', r
 const staff = WorkContext(id: 'merchant:two', name: 'الفرع الثاني', role: 'CASHIER', kind: 'merchant', permissions: []);
 const platform = WorkContext(id: 'platform', name: 'إدارة وصلة', role: 'PLATFORM_SUPPORT', kind: 'platform', permissions: ['platform:dashboard', 'platform:merchants:read']);
 class FakeRepository implements BusinessRepository {
+  @override
+  Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body) async => {};
   BusinessProfile? restored;
   Completer<Map<String, dynamic>>? pending;
   final calls = <String>[];

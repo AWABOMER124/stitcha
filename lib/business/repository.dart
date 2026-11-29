@@ -9,6 +9,7 @@ abstract class BusinessRepository {
   Future<BusinessProfile> login(String identifier, String password);
   Future<void> logout();
   Future<Map<String, dynamic>> get(String path, WorkContext context, {Map<String, dynamic>? query});
+  Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body);
 }
 
 /// Business credentials have their own storage key and never use customer tokens.
@@ -122,6 +123,18 @@ class BusinessApi implements BusinessRepository {
   @override
   Future<Map<String, dynamic>> get(String path, WorkContext context, {Map<String, dynamic>? query}) =>
     _authorized(path, context: context, query: query);
+  @override
+  Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body) async {
+    // No asynchronous preflight: a context switch/logout cannot race a delayed
+    // refresh into submitting a write. Writes are never automatically retried.
+    final token = _tokens?['accessToken'];
+    if (token is! String) throw const BusinessFailure('سجّل الدخول مجددًا.', 401);
+    try {
+      return _data(await dio.post<dynamic>(path, data: body, options: Options(headers: {
+        'Authorization': 'Bearer $token', 'X-Wasla-Context': context.id,
+      })));
+    } on DioException catch (e) { throw _failure(e); }
+  }
   @override
   Future<void> logout() async {
     final refresh = _tokens?['refreshToken'];

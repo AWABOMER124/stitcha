@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wassalk_app/business/controller.dart';
+import 'package:wassalk_app/business/models.dart';
+import 'package:wassalk_app/business/sales.dart';
+import 'foundation_test.dart' show FakeRepository, owner;
+
+class SalesRepository extends FakeRepository {
+  final writes = <Map<String, dynamic>>[];
+  bool fail = true;
+  @override
+  Future<Map<String, dynamic>> get(String path, WorkContext context, {Map<String, dynamic>? query}) async {
+    if (path == 'sales/options') return {'currency': 'SAR', 'discountLimit': 10, 'expiryHours': 48, 'deliveryFee': 20, 'allowCod': true, 'allowPickup': true, 'gatewayReady': false};
+    if (path == 'sales/products') return {'items': [{'id': 'product-one', 'name': 'منتج التجربة', 'price': 100}], 'hasMore': false};
+    return super.get(path, context, query: query);
+  }
+  @override
+  Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body) async {
+    writes.add(body);
+    if (fail) throw const BusinessFailure('انقطع الاتصال');
+    return {'id': 'quote-one'};
+  }
+}
+void main() {
+ testWidgets('small phone validates customer and keeps the same create request after connection loss', (tester) async {
+   tester.view.physicalSize = const Size(360, 740); tester.view.devicePixelRatio = 1;
+   addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
+   final repo = SalesRepository(), c = BusinessController(SalesRepository());
+   final controller = BusinessController(repo); await controller.login('employee', 'correct'); controller.choose(owner);
+   await tester.pumpWidget(MaterialApp(home: BusinessSaleEditor(controller: controller)));
+   await tester.pumpAndSettle();
+   await tester.enterText(find.widgetWithText(TextFormField, 'اسم العميل'), 'عميل التجربة');
+   await tester.enterText(find.widgetWithText(TextFormField, 'جوال العميل مع رمز الدولة'), '+966500000001');
+   await tester.ensureVisible(find.text('إضافة منتج')); await tester.tap(find.text('إضافة منتج')); await tester.pumpAndSettle();
+   await tester.tap(find.text('منتج التجربة')); await tester.pumpAndSettle();
+   await tester.enterText(find.widgetWithText(TextFormField, 'سعر الوحدة المتفق عليه (SAR)'), '90');
+   await tester.ensureVisible(find.text('حفظ العرض ومراجعة الرابط')); await tester.tap(find.text('حفظ العرض ومراجعة الرابط')); await tester.pumpAndSettle();
+   expect(repo.writes, hasLength(1)); expect((repo.writes.first['quote'] as Map)['items'], [{'productId': 'product-one', 'quantity': 1, 'unitPrice': 90.0}]);
+   await tester.ensureVisible(find.text('إعادة التحقق من نفس الطلب')); await tester.tap(find.text('إعادة التحقق من نفس الطلب')); await tester.pumpAndSettle();
+   expect(repo.writes, hasLength(2)); expect(identical(repo.writes[0], repo.writes[1]), true);
+   expect(tester.takeException(), isNull); c.dispose(); controller.dispose();
+ });
+}

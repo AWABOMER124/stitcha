@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'controller.dart';
 import 'models.dart';
+import 'sales.dart';
 
 const businessGreen = Color(0xff08ad94);
 class WaslaBusinessApp extends StatelessWidget {
@@ -89,10 +90,12 @@ class _BusinessShellState extends State<BusinessShell> {
     final c = widget.controller.context!, listAllowed = c.can(c.platform ? 'platform:merchants:read' : 'orders:read');
     final pages = <Widget>[BusinessOverview(controller: widget.controller),
       if (listAllowed) BusinessList(controller: widget.controller, merchants: c.platform),
+      if (!c.platform && listAllowed) BusinessSales(controller: widget.controller),
       BusinessAccount(controller: widget.controller)];
     final destinations = <NavigationDestination>[
       const NavigationDestination(icon: Icon(Icons.grid_view_outlined), label: 'الرئيسية'),
       if (listAllowed) NavigationDestination(icon: Icon(c.platform ? Icons.storefront_outlined : Icons.receipt_long_outlined), label: c.platform ? 'التجار' : 'الطلبات'),
+      if (!c.platform && listAllowed) const NavigationDestination(icon: Icon(Icons.sell_outlined), label: 'المبيعات'),
       const NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي')];
     return Scaffold(appBar: AppBar(title: Text(c.name), centerTitle: false),
       body: SafeArea(child: IndexedStack(index: index, children: pages)),

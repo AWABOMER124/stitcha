@@ -51,4 +51,16 @@ class BusinessController extends ChangeNotifier {
     _generation++; context = null; profile = null; error = null; stage = BusinessStage.login; notifyListeners();
     try { await repository.logout(); } catch (_) { error = 'تعذر مسح الجلسة من الجهاز. أعد المحاولة.'; notifyListeners(); }
   }
+  Future<Map<String, dynamic>> write(String path, Map<String, dynamic> body) async {
+    final selected = context, generation = _generation;
+    if (selected == null) throw const BusinessFailure('اختر جهة العمل.');
+    try {
+      final result = await repository.post(path, selected, body);
+      if (generation != _generation || !identical(context, selected)) throw const BusinessFailure('تم تغيير جهة العمل.');
+      return result;
+    } on BusinessFailure catch (e) {
+      if (e.status == 401 && generation == _generation) { _generation++; context = null; profile = null; stage = BusinessStage.login; notifyListeners(); }
+      rethrow;
+    }
+  }
 }
