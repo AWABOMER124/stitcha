@@ -31,7 +31,9 @@ class BusinessApi implements BusinessRepository {
     final value = configured.isEmpty ? 'http://10.0.2.2:3000/api/business/' : configured;
     final uri = Uri.parse(value);
     if (uri.host.isEmpty || uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment ||
-        (kReleaseMode && uri.scheme != 'https')) throw StateError('Invalid business API origin');
+        (kReleaseMode && uri.scheme != 'https')) {
+      throw StateError('Invalid business API origin');
+    }
     return value.endsWith('/') ? value : '$value/';
   }
   Map<String, dynamic> _data(Response<dynamic> response) => Map<String, dynamic>.from((response.data as Map)['data'] as Map);

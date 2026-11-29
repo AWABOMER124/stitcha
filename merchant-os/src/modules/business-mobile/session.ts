@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { compare } from 'bcryptjs';
+import type { Prisma } from '@prisma/client';
 import prisma from '@/lib/db/prisma';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '@/lib/errors';
 import { ROLE_PERMISSIONS } from '@/lib/permissions/constants';
@@ -13,8 +14,9 @@ function sessionId(token: string) { const match = /^([a-zA-Z0-9]{10,64})\.[a-zA-
 function token(id: string) { return id + '.' + randomBytes(32).toString('base64url'); }
 export interface BusinessContext { id: string; kind: 'merchant' | 'platform'; name: string; merchantId: string | null; branchId: string | null; role: string; permissions: string[] }
 
-export async function businessIdentity(userId: string) {
- const user = await prisma.user.findUnique({ where: { id: userId }, include: { merchantUsers: { where: { isActive: true, merchant: { status: 'ACTIVE', isActive: true } }, include: { merchant: { select: { name: true } }, assignedRole: { include: { permissions: { include: { permission: true } } } } } } } });
+type IdentityDatabase = Pick<Prisma.TransactionClient, 'user'>;
+export async function businessIdentity(userId: string, database: IdentityDatabase = prisma) {
+ const user = await database.user.findUnique({ where: { id: userId }, include: { merchantUsers: { where: { isActive: true, merchant: { status: 'ACTIVE', isActive: true } }, include: { merchant: { select: { name: true } }, assignedRole: { include: { permissions: { include: { permission: true } } } } } } } });
  if (!user || user.role.startsWith('PLATFORM_') && !user.platformAccessEnabled) throw new UnauthorizedError('الحساب غير متاح.');
  const contexts: BusinessContext[] = [];
  if (user.platformAccessEnabled && PLATFORM_ROLE_PERMISSIONS[user.role]) contexts.push({ id: 'platform', kind: 'platform', name: 'إدارة وصلة', merchantId: null, branchId: null, role: user.role, permissions: [...PLATFORM_ROLE_PERMISSIONS[user.role]!] });
@@ -27,7 +29,7 @@ export async function businessIdentity(userId: string) {
  if (!contexts.length) throw new ForbiddenError('لا توجد عضوية أعمال فعالة لهذا الحساب.');
  return { user: { id: user.id, name: user.name ?? 'مستخدم وصلة' }, contexts, authVersion: user.authVersion };
 }
-async function validIdentity(row: { userId: string; authVersion: number }) { const identity = await businessIdentity(row.userId); if (identity.authVersion !== row.authVersion) throw new UnauthorizedError('انتهت الجلسة.'); return identity; }
+async function validIdentity(row: { userId: string; authVersion: number }, database: IdentityDatabase = prisma) { const identity = await businessIdentity(row.userId, database); if (identity.authVersion !== row.authVersion) throw new UnauthorizedError('انتهت الجلسة.'); return identity; }
 function publicIdentity(identity: Awaited<ReturnType<typeof businessIdentity>>) { return { user: identity.user, contexts: identity.contexts }; }
 
 export async function businessLogin(identifier: string, password: string) {
@@ -48,7 +50,7 @@ export async function businessRefresh(refreshToken: string) {
   const row = await tx.businessMobileSession.findUnique({ where: { id } });
   if (!row || row.revokedAt || row.refreshExpiresAt.getTime() <= Date.now()) return null;
   if (!equal(row.refreshHash, tokenHash(refreshToken))) { await tx.businessMobileSession.update({ where: { id }, data: { revokedAt: new Date() } }); return null; }
-  await validIdentity(row);
+  await validIdentity(row, tx);
   const accessToken = token(id), nextRefresh = token(id);
   await tx.businessMobileSession.update({ where: { id }, data: { accessHash: tokenHash(accessToken), refreshHash: tokenHash(nextRefresh), accessExpiresAt: new Date(Date.now() + ACCESS_SECONDS * 1000) } });
   return { accessToken, refreshToken: nextRefresh, expiresIn: ACCESS_SECONDS };

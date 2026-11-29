@@ -53,9 +53,11 @@ void main() {
  });
  testWidgets('login works with RTL and large text on a small phone', (tester) async {
    tester.view.physicalSize = const Size(360, 740); tester.view.devicePixelRatio = 1;
+   tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
    addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
    final c = BusinessController(FakeRepository()); await c.restore();
-   await tester.pumpWidget(MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.5)), child: WaslaBusinessApp(controller: c)));
+   await tester.pumpWidget(WaslaBusinessApp(controller: c));
    await tester.enterText(find.byType(TextFormField).at(0), 'employee'); await tester.enterText(find.byType(TextFormField).at(1), 'correct');
    await tester.ensureVisible(find.widgetWithText(FilledButton, 'تسجيل الدخول')); await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الدخول')); await tester.pumpAndSettle();
    expect(find.text('اختر جهة العمل'), findsOneWidget); expect(tester.takeException(), isNull);
