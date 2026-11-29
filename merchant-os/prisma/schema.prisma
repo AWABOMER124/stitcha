@@ -379,6 +379,7 @@ model User {
   deliveryPartnerUsers DeliveryPartnerUser[]
   accounts             Account[]
   sessions             Session[]
+  businessMobileSessions BusinessMobileSession[]
   passwordResetTokens  PasswordResetToken[]
   phoneVerifications   PhoneVerification[]
   partnerChallenges    PartnerVerificationChallenge[]
@@ -387,6 +388,22 @@ model User {
   communicationDeliveries CommunicationDelivery[]
 
   @@map("users")
+}
+
+model BusinessMobileSession {
+  id String @id @default(cuid())
+  userId String
+  authVersion Int
+  accessHash String @unique
+  refreshHash String @unique
+  accessExpiresAt DateTime
+  refreshExpiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([refreshExpiresAt])
+  @@map("business_mobile_sessions")
 }
 
 model CommunicationTemplate {

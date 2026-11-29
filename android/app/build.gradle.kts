@@ -1,12 +1,19 @@
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
-    id("com.google.gms.google-services")
+    id("com.google.gms.google-services") apply false
     // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val dartDefinitions = (project.findProperty("dart-defines") as? String).orEmpty()
+    .split(",").filter { it.isNotBlank() }.map {
+        String(java.util.Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }
+val isBusinessBuild = dartDefinitions.contains("WASLA_BUSINESS=true")
+if (!isBusinessBuild) apply(plugin = "com.google.gms.google-services")
 
 val mapsApiKey = providers.gradleProperty("MAPS_API_KEY")
     .orElse(providers.environmentVariable("MAPS_API_KEY"))
@@ -14,11 +21,14 @@ val mapsApiKey = providers.gradleProperty("MAPS_API_KEY")
 val isReleaseBuild = gradle.startParameter.taskNames.any {
     it.contains("release", ignoreCase = true)
 }
-if (isReleaseBuild && mapsApiKey.isNullOrBlank()) {
+if (isReleaseBuild && !isBusinessBuild && mapsApiKey.isNullOrBlank()) {
     throw GradleException(
         "MAPS_API_KEY is required for release builds. " +
             "Pass -PMAPS_API_KEY=... or set the MAPS_API_KEY environment variable.",
     )
+}
+if (isReleaseBuild && isBusinessBuild) {
+    throw GradleException("Business release signing must be configured before public distribution. Internal debug builds are available.")
 }
 
 android {
@@ -38,7 +48,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.wassalk_app"
+        applicationId = if (isBusinessBuild) "shop.wassla.business" else "com.example.wassalk_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -46,6 +56,8 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey.orEmpty()
+        manifestPlaceholders["appDisplayName"] = if (isBusinessBuild) "وصلة للأعمال" else "WASLA"
+        manifestPlaceholders["allowCleartext"] = if (isBusinessBuild && !isReleaseBuild) "true" else "false"
     }
 
     buildTypes {
