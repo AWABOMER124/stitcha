@@ -194,7 +194,24 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
   }
   Future<void> submit() async {
     if (busy) return;
-    if (!uncertain && (!form.currentState!.validate() || lines.isEmpty)) { if (lines.isEmpty) setState(() => error = 'أضف منتجًا واحدًا على الأقل.'); return; }
+    if (!uncertain) {
+      // ListView may unmount fields above the viewport. Validate every
+      // controller as well as the currently mounted form fields.
+      String? invalid;
+      if (name.text.trim().length < 2 || name.text.trim().length > 120) invalid = 'أدخل اسم العميل من 2 إلى 120 حرفًا.';
+      else if (!RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone.text.trim())) invalid = 'راجع جوال العميل مع رمز الدولة.';
+      else if (lines.isEmpty) invalid = 'أضف منتجًا واحدًا على الأقل.';
+      for (final line in lines) {
+        final quantity = int.tryParse(line.quantity.text);
+        if (quantity == null || quantity < 1 || quantity > 10000 || money(line.price.text) != null) invalid ??= 'راجع كمية وسعر ${line.name}.';
+      }
+      if (delivery != 'PICKUP' && money(fee.text) != null) invalid ??= 'راجع رسوم التوصيل.';
+      final hours = int.tryParse(expiry.text);
+      if (hours == null || hours < 1 || hours > 720) invalid ??= 'صلاحية العرض من ساعة إلى 720 ساعة.';
+      if (notes.text.trim().length > 1000) invalid ??= 'اختصر الملاحظات إلى 1000 حرف.';
+      final visibleValid = form.currentState!.validate();
+      if (invalid != null || !visibleValid) { setState(() => error = invalid ?? 'راجع البيانات المدخلة.'); return; }
+    }
     final body = submittedBody ?? {'quote': {'customerName': name.text.trim(), 'customerPhone': phone.text.trim(),
       'items': lines.map((line) => {'productId': line.id, 'quantity': int.parse(line.quantity.text), 'unitPrice': double.parse(line.price.text)}).toList(),
       'deliveryFee': delivery == 'PICKUP' ? 0 : double.parse(fee.text), 'expiryHours': int.parse(expiry.text),
@@ -205,7 +222,10 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
       final result = await widget.controller.write(widget.existing == null ? 'sales' : 'sales/${widget.existing!['id']}', body);
       if (!mounted) return;
       if (widget.existing != null) { Navigator.pop(context); }
-      else { await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => BusinessSaleDetail(controller: widget.controller, id: result['id'] as String))); }
+      else {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessSaleDetail(controller: widget.controller, id: result['id'] as String)));
+        if (mounted) Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) { setState(() {
         uncertain = e is! BusinessFailure || e.status == null || e.status! >= 500 || e.status == 409;

@@ -53,13 +53,14 @@ export async function businessSalesDetail(context: BusinessContext, userId: stri
  const { where, access } = await scope(context, userId);
  const row = await prisma.salesQuote.findFirst({ where: { AND: [where, { id }] }, include: { order } });
  if (!row) throw new NotFoundError('العرض');
- const state = quoteState(row), canEdit = !row.orderId && row.status !== 'CANCELLED' && (access.canViewAll || row.createdById === userId);
+ const canWrite = context.role === 'MERCHANT_OWNER' || context.permissions.includes('orders:create');
+ const state = quoteState(row), canManage = canWrite && !row.orderId && row.status !== 'CANCELLED' && (access.canViewAll || row.createdById === userId);
  const link = state === 'OPEN' && row.token ? `${origin}/pay/${row.token}` : null;
  return { id: row.id, version: row.version, customerName: row.customerName, customerPhone: row.customerPhone,
   items: row.items, deliveryFee: Number(row.deliveryFee), total: Number(row.total), currency: row.currency,
   paymentMethod: row.paymentMethod, deliveryMethod: row.deliveryMethod, notes: row.notes ?? '', state,
   expiryHours: Math.max(1, Math.min(720, Math.ceil((row.expiresAt.getTime() - Date.now()) / 3600000))), expiresAt: row.expiresAt,
-  canEdit, canCancel: canEdit, canApprove: !row.orderId && row.status === 'PENDING_APPROVAL' && access.canApprove && row.createdById !== userId,
+  canEdit: canManage && access.settings.enabled, canCancel: canManage, canApprove: canWrite && !row.orderId && row.status === 'PENDING_APPROVAL' && access.canApprove && row.createdById !== userId,
   link, message: link ? renderSalesMessage(access.settings.whatsappTemplate, { customer: row.customerName, store: context.name, total: Number(row.total).toFixed(2), currency: row.currency, link }) : null };
 }
 const createSchema = z.object({ requestKey: z.string().regex(/^[a-f0-9]{32}$/), quote: quoteInputSchema }).strict();

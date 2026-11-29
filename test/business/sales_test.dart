@@ -27,14 +27,14 @@ void main() {
    addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
    final repo = SalesRepository(), c = BusinessController(SalesRepository());
    final controller = BusinessController(repo); await controller.login('employee', 'correct'); controller.choose(owner);
-   await tester.pumpWidget(MaterialApp(home: BusinessSaleEditor(controller: controller)));
+   await tester.pumpWidget(MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: BusinessSaleEditor(controller: controller))));
    await tester.pumpAndSettle();
    await tester.enterText(find.widgetWithText(TextFormField, 'اسم العميل'), 'عميل التجربة');
    await tester.enterText(find.widgetWithText(TextFormField, 'جوال العميل مع رمز الدولة'), '+966500000001');
    await tester.ensureVisible(find.text('إضافة منتج')); await tester.tap(find.text('إضافة منتج')); await tester.pumpAndSettle();
    await tester.tap(find.text('منتج التجربة')); await tester.pumpAndSettle();
    await tester.enterText(find.widgetWithText(TextFormField, 'سعر الوحدة المتفق عليه (SAR)'), '90');
-   await tester.ensureVisible(find.text('حفظ العرض ومراجعة الرابط')); await tester.tap(find.text('حفظ العرض ومراجعة الرابط')); await tester.pumpAndSettle();
+   await tester.scrollUntilVisible(find.text('حفظ العرض ومراجعة الرابط'), 250); await tester.tap(find.text('حفظ العرض ومراجعة الرابط')); await tester.pumpAndSettle();
    expect(repo.writes, hasLength(1)); expect((repo.writes.first['quote'] as Map)['items'], [{'productId': 'product-one', 'quantity': 1, 'unitPrice': 90.0}]);
    await tester.ensureVisible(find.text('إعادة التحقق من نفس الطلب')); await tester.tap(find.text('إعادة التحقق من نفس الطلب')); await tester.pumpAndSettle();
    expect(repo.writes, hasLength(2)); expect(identical(repo.writes[0], repo.writes[1]), true);
