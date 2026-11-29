@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -10,7 +12,7 @@ plugins {
 
 val dartDefinitions = (project.findProperty("dart-defines") as? String).orEmpty()
     .split(",").filter { it.isNotBlank() }.map {
-        String(java.util.Base64.getDecoder().decode(it), Charsets.UTF_8)
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
     }
 val isBusinessBuild = dartDefinitions.contains("WASLA_BUSINESS=true")
 if (!isBusinessBuild) apply(plugin = "com.google.gms.google-services")
