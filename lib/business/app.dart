@@ -178,7 +178,10 @@ class _BusinessListState extends State<BusinessList> {
         title: Text(widget.merchants ? item['name'] as String : '#${item['orderNumber']}'),
         subtitle: Text(widget.merchants ? (item['status'] == 'ACTIVE' ? 'فعال' : 'قيد المتابعة') : '${item['customerName'] ?? 'عميل'} · ${orderStatusLabel(item['status'] as String)}'),
         trailing: widget.merchants ? null : Text('${item['total']} ${item['currency']}'),
-        onTap: widget.merchants ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessOrderDetail(controller: widget.controller, id: item['id'] as String))))),
+        onTap: widget.merchants ? null : () async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessOrderDetail(controller: widget.controller, id: item['id'] as String)));
+          if (mounted) await load(reset: true);
+        })),
       if (error != null) Padding(padding: const EdgeInsets.all(16), child: ErrorPanel(message: error!, retry: () => load(reset: page == 0))),
       if (loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (hasMore && !loading) OutlinedButton(onPressed: load, child: const Text('عرض المزيد')),
@@ -196,6 +199,7 @@ class _BusinessOrderDetailState extends State<BusinessOrderDetail> {
   late Future<Map<String, dynamic>> data;
   @override
   void initState() { super.initState(); data = widget.controller.read('orders/${widget.id}'); }
+  void reload() => setState(() { data = widget.controller.read('orders/${widget.id}'); });
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('تفاصيل الطلب')),
     body: SafeArea(child: FutureBuilder<Map<String, dynamic>>(future: data, builder: (context, snapshot) {
@@ -214,7 +218,7 @@ class _BusinessOrderDetailState extends State<BusinessOrderDetail> {
         for (final item in items) Card(child: ListTile(title: Text(item['name'] as String), subtitle: Text('الكمية: ${item['quantity']}'), trailing: Text('${item['total']} ${order['currency']}'))),
         const SizedBox(height: 16), Text('الإجمالي: ${order['total']} ${order['currency']}', style: Theme.of(context).textTheme.titleLarge),
         if ((order['notes'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 20), child: Text('ملاحظات الطلب: ${order['notes']}')),
-        OrderFulfillment(controller: widget.controller, id: widget.id),
+        OrderFulfillment(controller: widget.controller, id: widget.id, onStatusChanged: reload),
       ]);
     })));
 }

@@ -17,7 +17,8 @@ String eventTime(BuildContext context, dynamic raw) {
 class OrderFulfillment extends StatefulWidget {
  final BusinessController controller;
  final String id;
- const OrderFulfillment({super.key, required this.controller, required this.id});
+ final VoidCallback? onStatusChanged;
+ const OrderFulfillment({super.key, required this.controller, required this.id, this.onStatusChanged});
  @override
  State<OrderFulfillment> createState() => _OrderFulfillmentState();
 }
@@ -26,16 +27,26 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
  Timer? timer;
  bool busy = false, submitting = false;
  String? error;
+ String? lastStatus;
+ Future<Map<String, dynamic>> fetch() async {
+  final result = await widget.controller.read('orders/${widget.id}/fulfillment');
+  if (mounted) {
+   final status = result['status'] as String?;
+   if (lastStatus != null && status != lastStatus) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) widget.onStatusChanged?.call(); });
+   lastStatus = status;
+  }
+  return result;
+ }
  @override
  void initState() {
-  super.initState(); data = widget.controller.read('orders/${widget.id}/fulfillment');
+  super.initState(); data = fetch();
   timer = Timer.periodic(const Duration(seconds: 20), (_) {
    if (mounted && !busy && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) reload();
   });
  }
  @override
  void dispose() { timer?.cancel(); super.dispose(); }
- void reload() => setState(() { data = widget.controller.read('orders/${widget.id}/fulfillment'); });
+ void reload() => setState(() { data = fetch(); });
  Future<void> change(Map<String, dynamic> current, String status) async {
   if (busy) return;
   setState(() { busy = true; error = null; });
