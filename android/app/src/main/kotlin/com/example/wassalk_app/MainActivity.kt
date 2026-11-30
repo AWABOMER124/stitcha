@@ -35,16 +35,26 @@ class MainActivity : FlutterActivity() {
                     manager.print("WASLA carrier waybill", object : PrintDocumentAdapter() {
                         override fun onLayout(oldAttributes: PrintAttributes?, newAttributes: PrintAttributes?, signal: CancellationSignal?, callback: LayoutResultCallback?, extras: Bundle?) {
                             if (signal?.isCanceled == true) { callback?.onLayoutCancelled(); return }
-                            callback?.onLayoutFinished(PrintDocumentInfo.Builder("WASLA-waybill.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), true)
+                            callback?.onLayoutFinished(PrintDocumentInfo.Builder("WASLA-waybill.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), false)
                         }
                         override fun onWrite(pages: Array<out PageRange>?, destination: ParcelFileDescriptor?, signal: CancellationSignal?, callback: WriteResultCallback?) {
                             if (signal?.isCanceled == true) { callback?.onWriteCancelled(); return }
                             if (destination == null) { callback?.onWriteFailed("تعذر فتح ملف الطباعة"); return }
-                            try {
-                                // The spooler receives the company's original PDF bytes.
-                                FileOutputStream(destination.fileDescriptor).use { it.write(bytes) }
-                                if (signal?.isCanceled == true) callback?.onWriteCancelled() else callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
-                            } catch (_: IOException) { callback?.onWriteFailed("تعذر إرسال البوليصة للطباعة") }
+                            Thread {
+                                try {
+                                    // The spooler receives the company's original PDF bytes.
+                                    FileOutputStream(destination.fileDescriptor).use { stream ->
+                                        var offset = 0
+                                        while (offset < bytes.size) {
+                                            if (signal?.isCanceled == true) { callback?.onWriteCancelled(); return@Thread }
+                                            val length = minOf(65536, bytes.size - offset)
+                                            stream.write(bytes, offset, length)
+                                            offset += length
+                                        }
+                                    }
+                                    callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                                } catch (_: IOException) { callback?.onWriteFailed("تعذر إرسال البوليصة للطباعة") }
+                            }.start()
                         }
                     }, null)
                     result.success(null)

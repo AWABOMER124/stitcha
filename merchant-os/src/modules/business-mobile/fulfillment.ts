@@ -24,6 +24,7 @@ async function owned(context: BusinessContext, id: string, write = false) {
  if (write) requireBusinessPermission(context, 'orders:update');
  const row = await prisma.order.findFirst({ where: { ...scope, id }, include: {
   payment: { select: { method: true, status: true } }, statusHistory: { orderBy: { createdAt: 'desc' }, take: 30, select: { status: true, createdAt: true, note: true } },
+  delivery: { select: { city: true, area: true, shortAddress: true } },
   platformShipment: { include: { partner: { select: { name: true, providerConfig: { select: { outboundWebhookUrl: true } } } }, events: { orderBy: { occurredAt: 'desc' }, take: 30, select: { status: true, occurredAt: true } } } },
  } });
  if (!row) throw new NotFoundError('الطلب غير موجود.');
@@ -36,7 +37,7 @@ export async function fulfillmentDetails(context: BusinessContext, id: string) {
  const canWrite = context.role === 'MERCHANT_OWNER' || context.permissions.includes('orders:update');
  const paid = row.payment?.method === 'CASH' || row.payment?.status === 'COMPLETED';
  return { actions: orderOperations(row, canWrite), status: row.status, paymentMethod: row.payment?.method, paymentStatus: row.payment?.status,
-  deliveryMethod: row.deliveryMethod, customerCity: row.customerCity, customerDistrict: row.customerDistrict, customerShortAddress: row.customerShortAddress,
+  deliveryMethod: row.deliveryMethod, customerCity: row.delivery?.city, customerDistrict: row.delivery?.area, customerShortAddress: row.delivery?.shortAddress,
   canChooseCarrier: canWrite && process.env.PLATFORM_DELIVERY_ENABLED === 'true' && paid && ['ACCEPTED', 'PREPARING', 'READY'].includes(row.status) && row.deliveryMethod !== 'PICKUP' && !shipment,
   shipment: shipment ? { status: shipment.status, trackingCode: shipment.trackingCode, carrier: shipment.partner.name, events: shipment.events,
    canPrint: Boolean(shipment.providerReference && supportsPartnerWaybill(shipment.partner.providerConfig?.outboundWebhookUrl)) } : null,

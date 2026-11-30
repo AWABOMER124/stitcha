@@ -24,7 +24,7 @@ class OrderFulfillment extends StatefulWidget {
 class _OrderFulfillmentState extends State<OrderFulfillment> {
  late Future<Map<String, dynamic>> data;
  Timer? timer;
- bool busy = false;
+ bool busy = false, submitting = false;
  String? error;
  @override
  void initState() {
@@ -45,18 +45,20 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
     actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
    if (confirm != true || !mounted) return;
+   setState(() => submitting = true);
    await widget.controller.write('orders/${widget.id}/status', {'expectedStatus': current['status'], 'status': status});
    if (mounted) reload();
   } catch (e) { if (mounted) { setState(() => error = '$e\nحدّث الحالة قبل تكرار الإجراء.'); reload(); } }
-  finally { if (mounted) setState(() => busy = false); }
+  finally { if (mounted) setState(() { busy = false; submitting = false; }); }
  }
  Future<void> carriers() async {
   if (busy) return;
-  setState(() { busy = true; error = null; });
+  setState(() { busy = true; submitting = true; error = null; });
   try {
    final result = await widget.controller.write('orders/${widget.id}/carriers', {});
    if (!mounted) return;
    final items = result['items'] as List;
+   setState(() => submitting = false);
    if (items.isEmpty) { setState(() => error = 'لا توجد شركة مفعلة تغطي عنوان هذا الطلب. راجع ربط الشركات والعنوان.'); return; }
    final selected = await showModalBottomSheet<Map<String, dynamic>>(context: context, useSafeArea: true, isScrollControlled: true,
     builder: (context) => FractionallySizedBox(heightFactor: .7, child: ListView(padding: const EdgeInsets.all(20), children: [
@@ -71,21 +73,22 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
     actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('إصدار الشحنة'))]));
    if (confirm != true || !mounted) return;
+   setState(() => submitting = true);
    await widget.controller.write('orders/${widget.id}/shipment', {'quoteId': selected['quoteId']});
    if (mounted) reload();
   } catch (e) { if (mounted) { setState(() => error = '$e\nحدّث الحالة للتحقق من إصدار الشحنة قبل المحاولة مجددًا.'); reload(); } }
-  finally { if (mounted) setState(() => busy = false); }
+  finally { if (mounted) setState(() { busy = false; submitting = false; }); }
  }
  Future<void> printWaybill() async {
   if (busy) return;
-  setState(() { busy = true; error = null; });
+  setState(() { busy = true; submitting = true; error = null; });
   try {
    final bytes = await widget.controller.download('orders/${widget.id}/waybill');
    if (!mounted) return;
    await const MethodChannel('shop.wassla.business/printing').invokeMethod<void>('printPdf', {'bytes': bytes});
   } on MissingPluginException { if (mounted) setState(() => error = 'طباعة البوليصة متاحة داخل تطبيق أندرويد.'); }
   catch (e) { if (mounted) setState(() => error = e is PlatformException ? e.message ?? 'تعذر فتح الطباعة.' : e.toString()); }
-  finally { if (mounted) setState(() => busy = false); }
+  finally { if (mounted) setState(() { busy = false; submitting = false; }); }
  }
  @override
  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 24), child: FutureBuilder<Map<String, dynamic>>(future: data, builder: (context, snapshot) {
@@ -109,7 +112,7 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
     for (final event in shipment['events'] as List? ?? []) ListTile(dense: true, contentPadding: EdgeInsets.zero,
      title: Text(shipmentLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['occurredAt']))),
    ]))),
-   if (busy) const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
+   if (submitting) const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
    if (error != null) Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
    const SizedBox(height: 16), const Text('سجل حالات الطلب'),
    for (final event in current['history'] as List? ?? []) ListTile(dense: true, contentPadding: EdgeInsets.zero,
