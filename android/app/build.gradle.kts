@@ -89,6 +89,8 @@ android {
         manifestPlaceholders["appIcon"] = if (isBusinessBuild) "@drawable/wasla_business_icon" else "@mipmap/ic_launcher"
         manifestPlaceholders["allowCleartext"] = "false"
         manifestPlaceholders["allowBackup"] = if (isBusinessBuild) "false" else "true"
+        // Business push has no independent Firebase configuration yet.
+        manifestPlaceholders["firebaseAutoInit"] = if (isBusinessBuild) "false" else "true"
     }
 
     signingConfigs {
