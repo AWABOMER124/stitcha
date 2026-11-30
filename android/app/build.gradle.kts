@@ -1,4 +1,5 @@
 import java.util.Base64
+import java.net.URI
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
 
@@ -44,13 +45,28 @@ if (isReleaseBuild && !isBusinessBuild && mapsApiKey.isNullOrBlank()) {
             "Pass -PMAPS_API_KEY=... or set the MAPS_API_KEY environment variable.",
     )
 }
-if (isReleaseBuild && isBusinessBuild) {
-    throw GradleException("Business release signing must be configured before public distribution. Internal debug builds are available.")
+val businessUploadStore = providers.environmentVariable("WASLA_BUSINESS_STORE_FILE").orNull?.let { file(it) }
+val businessStorePassword = providers.environmentVariable("WASLA_BUSINESS_STORE_PASSWORD").orNull
+val businessKeyAlias = providers.environmentVariable("WASLA_BUSINESS_KEY_ALIAS").orNull
+val businessKeyPassword = providers.environmentVariable("WASLA_BUSINESS_KEY_PASSWORD").orNull
+val businessSigningReady = businessUploadStore?.isFile == true &&
+    !businessStorePassword.isNullOrBlank() && !businessKeyAlias.isNullOrBlank() && !businessKeyPassword.isNullOrBlank()
+fun validateBusinessRelease() {
+    val apiBase = dartDefinitions.firstOrNull { it.startsWith("BUSINESS_API_BASE_URL=") }?.substringAfter("=")
+    val api = runCatching { URI(apiBase.orEmpty()) }.getOrNull()
+    if (api == null || api.scheme != "https" || api.host.isNullOrBlank() || api.userInfo != null || api.query != null || api.fragment != null || api.path != "/api/business/") {
+        throw GradleException("Business Play releases require an explicit trusted HTTPS BUSINESS_API_BASE_URL ending in /api/business/.")
+    }
+    if (!businessSigningReady) throw GradleException("Business Play releases require the private WASLA_BUSINESS upload keystore and signing environment variables. Debug signing is never used for business release.")
+}
+if (isReleaseBuild && isBusinessBuild) validateBusinessRelease()
+tasks.configureEach {
+    if (isBusinessBuild && name == "preReleaseBuild") doFirst { validateBusinessRelease() }
 }
 
 android {
     namespace = "com.example.wassalk_app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = if (isBusinessBuild) 36 else flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -65,20 +81,35 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = if (isBusinessBuild) 36 else flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey.orEmpty()
         manifestPlaceholders["appDisplayName"] = if (isBusinessBuild) "وصلة للأعمال" else "WASLA"
-        manifestPlaceholders["allowCleartext"] = if (isBusinessBuild && !isReleaseBuild) "true" else "false"
+        manifestPlaceholders["appIcon"] = if (isBusinessBuild) "@drawable/wasla_business_icon" else "@mipmap/ic_launcher"
+        manifestPlaceholders["allowCleartext"] = "false"
         manifestPlaceholders["allowBackup"] = if (isBusinessBuild) "false" else "true"
     }
 
+    signingConfigs {
+        if (isBusinessBuild && businessSigningReady) create("businessUpload") {
+            storeFile = businessUploadStore
+            storePassword = businessStorePassword
+            keyAlias = businessKeyAlias
+            keyPassword = businessKeyPassword
+        }
+    }
     buildTypes {
+        debug {
+            manifestPlaceholders["allowCleartext"] = if (isBusinessBuild) "true" else "false"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (isBusinessBuild) {
+                if (businessSigningReady) signingConfigs.getByName("businessUpload") else null
+            } else signingConfigs.getByName("debug")
+            manifestPlaceholders["allowCleartext"] = "false"
         }
     }
 }

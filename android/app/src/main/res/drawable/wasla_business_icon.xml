@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Native rendering of the existing public/brand/wasla-symbol.svg mark. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="48dp" android:height="48dp" />
+            <corners android:radius="12dp" />
+            <gradient android:angle="315" android:startColor="#3B82F6" android:centerColor="#13C4A3" android:endColor="#08A9B8" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/wasla_business_mark" />
+</layer-list>
