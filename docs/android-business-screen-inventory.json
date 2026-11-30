@@ -285,7 +285,7 @@
     {
       "androidImplementation": "assisted-sales implemented; device acceptance pending",
       "apiAudit": "merchant and staff scoped business API",
-      "acceptance": "CI and browser simulation passed; physical Android and deployed API workflow pending",
+      "acceptance": "CI and real isolated API/customer COD browser workflow passed; physical Android and provider sandbox payment pending",
       "role": "merchant",
       "route": "/dashboard/sales"
     },
