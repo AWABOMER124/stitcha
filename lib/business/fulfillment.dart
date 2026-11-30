@@ -118,7 +118,8 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
    if (current['canChooseCarrier'] == true) FilledButton.icon(onPressed: busy ? null : carriers, icon: const Icon(Icons.local_shipping_outlined), label: const Text('اختيار شركة الشحن')),
    if (shipment != null) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Text(shipment['carrier'] as String), const SizedBox(height: 8), Text(shipmentLabel(shipment['status'] as String)),
-    const SizedBox(height: 8), SelectableText('رقم الشحنة: ${shipment['trackingCode']}'),
+    const SizedBox(height: 8), Semantics(label: 'رقم الشحنة ${shipment['trackingCode']}', child: ExcludeSemantics(child:
+     SelectableText('${shipment['trackingCode']}', textDirection: TextDirection.ltr, textAlign: TextAlign.right))),
     if (shipment['canPrint'] == true) OutlinedButton.icon(onPressed: busy ? null : printWaybill, icon: const Icon(Icons.print_outlined), label: const Text('طباعة بوليصة الشركة')),
     for (final event in shipment['events'] as List? ?? []) ListTile(dense: true, contentPadding: EdgeInsets.zero,
      title: Text(shipmentLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['occurredAt']))),

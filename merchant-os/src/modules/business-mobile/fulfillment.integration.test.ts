@@ -51,6 +51,8 @@ describe('mobile order fulfillment', () => {
   const online = await order('ONLINE');
   expect((await fulfillmentDetails(context, online.id)).actions).not.toContain('ACCEPTED');
   await expect(changeFulfillmentStatus(context, user, online.id, { expectedStatus: 'NEW', status: 'ACCEPTED' })).rejects.toThrow();
+  await prisma.payment.delete({ where: { orderId: online.id } });
+  expect((await fulfillmentDetails(context, online.id)).actions).not.toContain('ACCEPTED');
   const row = await order();
   await expect(changeFulfillmentStatus(context, user, row.id, { expectedStatus: 'READY', status: 'DELIVERED' })).rejects.toThrow();
   await expect(changeFulfillmentStatus(context, user, row.id, { expectedStatus: 'NEW', status: 'READY' })).rejects.toThrow();

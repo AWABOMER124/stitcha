@@ -8,9 +8,9 @@ import { merchantOrdersScope } from './queries';
 import { requireBusinessPermission, type BusinessContext } from './session';
 
 const next: Record<string, string[]> = { NEW: ['ACCEPTED', 'REJECTED', 'CANCELLED'], ACCEPTED: ['PREPARING', 'CANCELLED'], PREPARING: ['READY', 'CANCELLED'], READY: ['OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'], OUT_FOR_DELIVERY: ['DELIVERED', 'CANCELLED'] };
-export function orderOperations(row: { status: string; deliveryMethod: string; payment: { method: string; status: string } | null; platformShipment: { status: string } | null }, canWrite: boolean) {
+export function orderOperations(row: { status: string; deliveryMethod: string; paymentMethod: string; payment: { method: string; status: string } | null; platformShipment: { status: string } | null }, canWrite: boolean) {
  if (!canWrite) return [];
- const unpaid = row.payment && ['ONLINE', 'MANUAL_TRANSFER'].includes(row.payment.method) && row.payment.status !== 'COMPLETED';
+ const unpaid = !row.payment || row.payment.method !== row.paymentMethod || row.payment.method !== 'CASH' && row.payment.status !== 'COMPLETED';
  return (next[row.status] ?? []).filter(status => {
   if (unpaid && !['REJECTED', 'CANCELLED'].includes(status)) return false;
   if (row.platformShipment && ['OUT_FOR_DELIVERY', 'DELIVERED'].includes(status)) return false;
@@ -35,8 +35,8 @@ function deliveryScope(context: BusinessContext) { return { merchantId: context.
 export async function fulfillmentDetails(context: BusinessContext, id: string) {
  const row = await owned(context, id), shipment = row.platformShipment;
  const canWrite = context.role === 'MERCHANT_OWNER' || context.permissions.includes('orders:update');
- const paid = row.payment?.method === 'CASH' || row.payment?.status === 'COMPLETED';
- return { actions: orderOperations(row, canWrite), status: row.status, paymentMethod: row.payment?.method, paymentStatus: row.payment?.status,
+ const paid = row.payment?.method === row.paymentMethod && (row.payment?.method === 'CASH' || row.payment?.status === 'COMPLETED');
+ return { actions: orderOperations(row, canWrite), status: row.status, paymentMethod: row.paymentMethod, paymentStatus: row.payment?.status,
   deliveryMethod: row.deliveryMethod, customerCity: row.delivery?.city, customerDistrict: row.delivery?.area, customerShortAddress: row.delivery?.shortAddress,
   canChooseCarrier: canWrite && process.env.PLATFORM_DELIVERY_ENABLED === 'true' && paid && ['ACCEPTED', 'PREPARING', 'READY'].includes(row.status) && row.deliveryMethod !== 'PICKUP' && !shipment,
   shipment: shipment ? { status: shipment.status, trackingCode: shipment.trackingCode, carrier: shipment.partner.name, events: shipment.events,
