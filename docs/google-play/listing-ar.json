@@ -1,0 +1,16 @@
+{
+  "status": "draft-not-submitted",
+  "language": "ar",
+  "name": "وصلة للأعمال",
+  "shortDescription": "أدر مبيعاتك وطلباتك وشحنات متجرك مع فريقك من مكان واحد.",
+  "fullDescription": "وصلة للأعمال تساعد التاجر وفريقه على متابعة المبيعات والطلبات والتجهيز والشحن من الهاتف.\n\nجهّز عرضًا للعميل بعد الاتفاق على المنتجات والكمية والسعر، وحدد طريقة الدفع والتسليم، ثم شارك رابط العرض ليكمل العميل بياناته والطلب. تخضع الخصومات لصلاحيات الموظف وسياسة المتجر.\n\nتابع الطلبات وابحث عنها، واقبل الطلب وابدأ التجهيز وحدد جاهزيته. اختر شركة شحن مفعلة تغطي عنوان الطلب، وتابع الحالات ورقم الشحنة، واطبع بوليصة الشركة عند توفر التكامل المدعوم.\n\nاختر جهة العمل إذا كان لديك أكثر من متجر، واعمل بصلاحيات حسابك. يتيح التطبيق أيضًا واجهات متابعة لفريق وصلة المخوّل حسب الدور.\n\nيتطلب التطبيق حساب أعمال فعالًا لدى وصلة واتصالًا بالإنترنت. توفر الدفع والشحن يعتمد على تفعيل الخدمات وإعدادات المتجر والبلد. بعض أدوات إعداد المتجر وإدارته متاحة عبر لوحة الويب.",
+  "categoryCandidate": "BUSINESS",
+  "supportPhone": "+249915970000",
+  "supportEmail": null,
+  "website": "https://wassla-sd.shop",
+  "privacyPolicy": "https://wassla-sd.shop/privacy",
+  "accountDeletion": "https://wassla-sd.shop/account-deletion",
+  "appId": "shop.wassla.business",
+  "reviewNotes": "Requires an active synthetic demo account and deployed business API. Do not submit production staff credentials.",
+  "adsDeclarationCandidate": "No advertising functionality implemented in business entry point; verify packaged SDKs before submission."
+}

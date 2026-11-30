@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wassalk_app/business/app.dart';
 import 'package:wassalk_app/business/controller.dart';
@@ -38,6 +39,22 @@ class FakeRepository implements BusinessRepository {
   }
 }
 void main() {
+ testWidgets('account exposes the approved support and privacy/deletion links', (tester) async {
+   final calls = <String>[];
+   const channel = MethodChannel('shop.wassla.business/share');
+   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+     expect(call.method, 'openLink'); calls.add((call.arguments as Map)['url'] as String); return null;
+   });
+   addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+   final c = BusinessController(FakeRepository()); await c.login('employee', 'correct'); c.choose(staff);
+   await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle();
+   await tester.tap(find.text('حسابي')); await tester.pumpAndSettle();
+   for (final label in ['خدمة العملاء عبر واتساب', 'سياسة الخصوصية', 'طلب حذف الحساب والبيانات']) {
+     await tester.ensureVisible(find.text(label)); await tester.tap(find.text(label)); await tester.pumpAndSettle();
+   }
+   expect(calls, ['https://wa.me/249915970000', 'https://wassla-sd.shop/privacy', 'https://wassla-sd.shop/account-deletion']);
+   await tester.pumpWidget(const SizedBox()); c.dispose();
+ });
  test('platform roles never gain merchant-owner permission bypass', () {
    expect(owner.can('orders:read'), true); expect(staff.can('orders:read'), false);
    expect(platform.can('orders:read'), false); expect(platform.can('platform:merchants:read'), true);
