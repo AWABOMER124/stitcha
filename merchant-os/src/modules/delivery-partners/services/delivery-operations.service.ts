@@ -13,7 +13,8 @@ import { getOrderDeliveryAddress, hasCompleteDeliveryAddress } from '@/lib/addre
 
 import { routeDistance, coversDelivery, supportsAddressOnly } from "./delivery-coverage";
 
-export async function quotePlatformDelivery(orderId: string) {
+export type DeliveryOrderScope = { merchantId: string; branchId?: string };
+export async function quotePlatformDelivery(orderId: string, scope?: DeliveryOrderScope) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {
@@ -24,6 +25,7 @@ export async function quotePlatformDelivery(orderId: string) {
     },
   });
   if (!order) throw new BusinessRuleError("Order not found");
+  if (scope && (order.merchantId !== scope.merchantId || scope.branchId && order.branchId !== scope.branchId)) throw new BusinessRuleError('Order not found');
   if (order.deliveryMethod === "PICKUP")
     throw new BusinessRuleError("Pickup orders cannot request delivery quotes");
   if (["DELIVERED", "CANCELLED", "REJECTED"].includes(order.status))
@@ -115,7 +117,7 @@ export async function quotePlatformDelivery(orderId: string) {
   );
 }
 
-export async function acceptDeliveryQuote(orderId: string, quoteId: string) {
+export async function acceptDeliveryQuote(orderId: string, quoteId: string, scope?: DeliveryOrderScope) {
   const shipment = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
     const quote = await tx.deliveryQuote.findFirst({
@@ -138,6 +140,7 @@ export async function acceptDeliveryQuote(orderId: string, quoteId: string) {
     if (!quote || quote.status !== "OFFERED" || quote.expiresAt <= new Date()) {
       throw new BusinessRuleError("Delivery quote is no longer available");
     }
+    if (scope && (quote.order.merchantId !== scope.merchantId || scope.branchId && quote.order.branchId !== scope.branchId)) throw new BusinessRuleError('Order not found');
     if (quote.order.paymentMethod === "CASH" && !quote.partner.supportsCod) {
       throw new BusinessRuleError(
         "This delivery partner does not support cash collection",

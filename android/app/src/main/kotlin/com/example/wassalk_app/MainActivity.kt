@@ -5,11 +5,51 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.content.Intent
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.print.PageRange
+import java.io.FileOutputStream
+import java.io.IOException
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         if (applicationContext.packageName != "shop.wassla.business") return
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shop.wassla.business/printing")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "printPdf") { result.notImplemented(); return@setMethodCallHandler }
+                val bytes = call.argument<ByteArray>("bytes")
+                if (bytes == null || bytes.size < 5 || bytes.size > 8 * 1024 * 1024 || !bytes.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray())) {
+                    result.error("INVALID_PDF", "ملف البوليصة غير صالح", null)
+                    return@setMethodCallHandler
+                }
+                val manager = getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                if (manager == null) { result.error("UNAVAILABLE", "الطباعة غير متاحة على هذا الجهاز", null); return@setMethodCallHandler }
+                try {
+                    manager.print("WASLA carrier waybill", object : PrintDocumentAdapter() {
+                        override fun onLayout(oldAttributes: PrintAttributes?, newAttributes: PrintAttributes?, signal: CancellationSignal?, callback: LayoutResultCallback?, extras: Bundle?) {
+                            if (signal?.isCanceled == true) { callback?.onLayoutCancelled(); return }
+                            callback?.onLayoutFinished(PrintDocumentInfo.Builder("WASLA-waybill.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), true)
+                        }
+                        override fun onWrite(pages: Array<out PageRange>?, destination: ParcelFileDescriptor?, signal: CancellationSignal?, callback: WriteResultCallback?) {
+                            if (signal?.isCanceled == true) { callback?.onWriteCancelled(); return }
+                            if (destination == null) { callback?.onWriteFailed("تعذر فتح ملف الطباعة"); return }
+                            try {
+                                // The spooler receives the company's original PDF bytes.
+                                FileOutputStream(destination.fileDescriptor).use { it.write(bytes) }
+                                if (signal?.isCanceled == true) callback?.onWriteCancelled() else callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                            } catch (_: IOException) { callback?.onWriteFailed("تعذر إرسال البوليصة للطباعة") }
+                        }
+                    }, null)
+                    result.success(null)
+                } catch (_: IllegalStateException) { result.error("UNAVAILABLE", "افتح التطبيق وحاول الطباعة مجددًا", null) }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shop.wassla.business/share")
             .setMethodCallHandler { call, result ->
                 if (call.method != "shareText") { result.notImplemented(); return@setMethodCallHandler }

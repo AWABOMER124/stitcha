@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,6 +11,7 @@ abstract class BusinessRepository {
   Future<void> logout();
   Future<Map<String, dynamic>> get(String path, WorkContext context, {Map<String, dynamic>? query});
   Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body);
+  Future<Uint8List> download(String path, WorkContext context);
 }
 
 /// Business credentials have their own storage key and never use customer tokens.
@@ -39,7 +41,8 @@ class BusinessApi implements BusinessRepository {
   }
   Map<String, dynamic> _data(Response<dynamic> response) => Map<String, dynamic>.from((response.data as Map)['data'] as Map);
   BusinessFailure _failure(DioException error) {
-    final body = error.response?.data;
+    dynamic body = error.response?.data;
+    if (body is List<int> && body.length <= 8192) { try { body = jsonDecode(utf8.decode(body)); } catch (_) { body = null; } }
     return BusinessFailure(body is Map && body['message'] is String ? body['message'] as String
       : 'تعذر الاتصال. تحقق من الإنترنت وحاول مجددًا.', error.response?.statusCode);
   }
@@ -100,14 +103,14 @@ class BusinessApi implements BusinessRepository {
       throw _failure(e);
     }
   }
-  Future<Map<String, dynamic>> _authorized(String path, {WorkContext? context, Map<String, dynamic>? query}) async {
+  Future<Response<dynamic>> _response(String path, {WorkContext? context, Map<String, dynamic>? query, ResponseType? responseType}) async {
     for (var attempt = 0; attempt < 2; attempt++) {
       final usedToken = _tokens?['accessToken'];
       if (usedToken is! String) throw const BusinessFailure('سجّل الدخول مجددًا.', 401);
       try {
-        return _data(await dio.get<dynamic>(path, queryParameters: query,
-          options: Options(headers: {'Authorization': 'Bearer $usedToken',
-            if (context != null) 'X-Wasla-Context': context.id})));
+        return await dio.get<dynamic>(path, queryParameters: query,
+          options: Options(responseType: responseType, headers: {'Authorization': 'Bearer $usedToken',
+            if (context != null) 'X-Wasla-Context': context.id}));
       } on DioException catch (e) {
         if (e.response?.statusCode == 401 && attempt == 0) {
           // A concurrent request may already have refreshed this exact token.
@@ -119,6 +122,17 @@ class BusinessApi implements BusinessRepository {
       }
     }
     throw const BusinessFailure('سجّل الدخول مجددًا.', 401);
+  }
+  Future<Map<String, dynamic>> _authorized(String path, {WorkContext? context, Map<String, dynamic>? query}) async =>
+    _data(await _response(path, context: context, query: query));
+  @override
+  Future<Uint8List> download(String path, WorkContext context) async {
+    final response = await _response(path, context: context, responseType: ResponseType.bytes);
+    final bytes = Uint8List.fromList(List<int>.from(response.data as List));
+    if (!(response.headers.value('content-type') ?? '').toLowerCase().contains('application/pdf') || bytes.length < 5 || bytes.length > 8 * 1024 * 1024 || utf8.decode(bytes.sublist(0, 5), allowMalformed: true) != '%PDF-') {
+      throw const BusinessFailure('ملف البوليصة غير صالح. أعد المحاولة.');
+    }
+    return bytes;
   }
   @override
   Future<Map<String, dynamic>> get(String path, WorkContext context, {Map<String, dynamic>? query}) =>

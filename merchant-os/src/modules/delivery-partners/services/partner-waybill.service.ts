@@ -7,8 +7,8 @@ import { validatePartnerEndpoint } from './partner-endpoint';
 import { isQiadIntegration as supportsPartnerWaybill } from './partner-protocol';
 export { supportsPartnerWaybill };
 const include = { returnShipment: true, partner: { include: { providerConfig: true } }, installation: true, order: { select: { merchantId: true } } } as const;
-export async function merchantWaybill(merchantId: string, orderId: string, isReturn = false) {
-  const row = await prisma.platformShipment.findFirst({ where: { orderId, order: { merchantId } }, include });
+export async function merchantWaybill(merchantId: string, orderId: string, isReturn = false, branchId?: string) {
+  const row = await prisma.platformShipment.findFirst({ where: { orderId, order: { merchantId, ...(branchId ? { branchId } : {}) } }, include });
   if (!row) throw new NotFoundError('الشحنة غير موجودة لهذا المتجر.');
   return fetchWaybill(row, isReturn);
 }

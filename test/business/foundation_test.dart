@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wassalk_app/business/app.dart';
@@ -10,6 +11,8 @@ const owner = WorkContext(id: 'merchant:one', name: 'متجر التجربة', r
 const staff = WorkContext(id: 'merchant:two', name: 'الفرع الثاني', role: 'CASHIER', kind: 'merchant', permissions: []);
 const platform = WorkContext(id: 'platform', name: 'إدارة وصلة', role: 'PLATFORM_SUPPORT', kind: 'platform', permissions: ['platform:dashboard', 'platform:merchants:read']);
 class FakeRepository implements BusinessRepository {
+  @override
+  Future<Uint8List> download(String path, WorkContext context) async => Uint8List.fromList('%PDF-test-only'.codeUnits);
   @override
   Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body) async => {};
   BusinessProfile? restored;

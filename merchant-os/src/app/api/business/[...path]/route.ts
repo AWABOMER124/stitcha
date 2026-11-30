@@ -5,6 +5,7 @@ import { businessOverview, businessOrders, businessOrder, businessMerchants } fr
 import { enforceRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { getPublicOrigin } from '@/lib/public-origin';
 import { businessSalesOptions, businessSalesProducts, businessSalesList, businessSalesDetail, businessSalesCreate, businessSalesUpdate, businessSalesDecision } from '@/modules/business-mobile/sales';
+import { fulfillmentDetails, changeFulfillmentStatus, fulfillmentCarriers, chooseFulfillmentCarrier, fulfillmentWaybill } from '@/modules/business-mobile/fulfillment';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 const credentials = z.object({ identifier: z.string().trim().min(1).max(254), password: z.string().min(1).max(256) }).strict();
@@ -26,10 +27,19 @@ async function handle(request: Request) {
   if (request.method === 'GET' || request.method === 'POST') {
    const { context, user } = await requireBusinessContext(request);
    const sale = /^sales\/([a-zA-Z0-9_-]{1,64})(?:\/(decision))?$/.exec(path);
+   const operation = /^orders\/([a-zA-Z0-9_-]{1,64})\/(fulfillment|status|carriers|shipment|waybill)$/.exec(path);
    if (request.method === 'POST') {
+    if (operation?.[2] === 'status') return businessData(await changeFulfillmentStatus(context, user.id, operation[1], await readBusinessJson(request)));
+    if (operation?.[2] === 'carriers') return businessData(await fulfillmentCarriers(context, operation[1]));
+    if (operation?.[2] === 'shipment') return businessData(await chooseFulfillmentCarrier(context, operation[1], await readBusinessJson(request)));
     if (path === 'sales') return businessData(await businessSalesCreate(context, user.id, await readBusinessJson(request)));
     if (sale) return businessData(await (sale[2] ? businessSalesDecision(context, user.id, sale[1], await readBusinessJson(request)) : businessSalesUpdate(context, user.id, sale[1], await readBusinessJson(request))));
     return Response.json({ message: 'المسار غير متاح.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+   }
+   if (operation?.[2] === 'fulfillment') return businessData(await fulfillmentDetails(context, operation[1]));
+   if (operation?.[2] === 'waybill') {
+    const file = await fulfillmentWaybill(context, operation[1]);
+    return new Response(file.bytes, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${file.filename}"`, 'Cache-Control': 'private, no-store', Vary: 'Authorization, X-Wasla-Context', 'X-Content-Type-Options': 'nosniff' } });
    }
    if (path === 'sales/options') return businessData(await businessSalesOptions(context, user.id));
    if (path === 'sales/products') return businessData(await businessSalesProducts(context, user.id, url));

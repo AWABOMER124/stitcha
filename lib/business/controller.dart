@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
 import 'models.dart';
 import 'repository.dart';
 
@@ -50,6 +51,13 @@ class BusinessController extends ChangeNotifier {
   Future<void> logout() async {
     _generation++; context = null; profile = null; error = null; stage = BusinessStage.login; notifyListeners();
     try { await repository.logout(); } catch (_) { error = 'تعذر مسح الجلسة من الجهاز. أعد المحاولة.'; notifyListeners(); }
+  }
+  Future<Uint8List> download(String path) async {
+    final selected = context, generation = _generation;
+    if (selected == null) throw const BusinessFailure('اختر جهة العمل.');
+    final result = await repository.download(path, selected);
+    if (generation != _generation || !identical(context, selected)) throw const BusinessFailure('تم تغيير جهة العمل.');
+    return result;
   }
   Future<Map<String, dynamic>> write(String path, Map<String, dynamic> body) async {
     final selected = context, generation = _generation;

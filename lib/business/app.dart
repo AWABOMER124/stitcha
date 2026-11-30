@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'controller.dart';
 import 'models.dart';
 import 'sales.dart';
+import 'fulfillment.dart';
 
 const businessGreen = Color(0xff08ad94);
 class WaslaBusinessApp extends StatelessWidget {
@@ -213,6 +214,7 @@ class _BusinessOrderDetailState extends State<BusinessOrderDetail> {
         for (final item in items) Card(child: ListTile(title: Text(item['name'] as String), subtitle: Text('الكمية: ${item['quantity']}'), trailing: Text('${item['total']} ${order['currency']}'))),
         const SizedBox(height: 16), Text('الإجمالي: ${order['total']} ${order['currency']}', style: Theme.of(context).textTheme.titleLarge),
         if ((order['notes'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 20), child: Text('ملاحظات الطلب: ${order['notes']}')),
+        OrderFulfillment(controller: widget.controller, id: widget.id),
       ]);
     })));
 }

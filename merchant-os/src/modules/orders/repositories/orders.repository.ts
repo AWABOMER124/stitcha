@@ -303,8 +303,14 @@ export async function updateStatus(
   note?: string,
   changedById?: string,
   expectedStatus?: OrderStatus,
+  branchId?: string,
+  guardCarrierState = false,
 ) {
   return prisma.$transaction(async (tx) => {
+    if (guardCarrierState && ['OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'REJECTED'].includes(status)) {
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id} AND "merchantId" = ${merchantId} FOR UPDATE`;
+      if (await tx.platformShipment.findUnique({ where: { orderId: id }, select: { id: true } })) throw new BusinessRuleError('حالة الشحنة تديرها شركة الشحن. حدّث التفاصيل أو تواصل مع الدعم.');
+    }
     // Assisted orders cannot enter preparation before provider-confirmed payment.
     // Keep cancellation available; a late payment is reconciled by the gateway flow.
     if (!['NEW', 'CANCELLED', 'REJECTED'].includes(status)) {
@@ -316,7 +322,7 @@ export async function updateStatus(
       }
     }
     const result = await tx.order.updateMany({
-      where: { id, merchantId, ...(expectedStatus && { status: expectedStatus }) },
+      where: { id, merchantId, ...(expectedStatus && { status: expectedStatus }), ...(branchId ? { branchId } : {}) },
       data: {
         status,
         ...(status === 'DELIVERED' && { completedAt: new Date() }),
