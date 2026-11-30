@@ -113,7 +113,7 @@ class _BusinessOverviewState extends State<BusinessOverview> {
   late Future<Map<String, dynamic>> data;
   @override
   void initState() { super.initState(); data = widget.controller.read('overview'); }
-  Future<void> reload() async { setState(() => data = widget.controller.read('overview')); try { await data; } catch (_) { /* FutureBuilder displays the retry state. */ } }
+  Future<void> reload() async { setState(() { data = widget.controller.read('overview'); }); try { await data; } catch (_) { /* FutureBuilder displays the retry state. */ } }
   @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(future: data, builder: (context, snapshot) {
     if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: reload);
@@ -199,7 +199,7 @@ class _BusinessOrderDetailState extends State<BusinessOrderDetail> {
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('تفاصيل الطلب')),
     body: SafeArea(child: FutureBuilder<Map<String, dynamic>>(future: data, builder: (context, snapshot) {
-      if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: () => setState(() => data = widget.controller.read('orders/${widget.id}')));
+      if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: () => setState(() { data = widget.controller.read('orders/${widget.id}'); }));
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
       final order = snapshot.data!, items = order['items'] as List;
       return ListView(padding: const EdgeInsets.all(20), children: [

@@ -35,7 +35,7 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
  }
  @override
  void dispose() { timer?.cancel(); super.dispose(); }
- void reload() => setState(() => data = widget.controller.read('orders/${widget.id}/fulfillment'));
+ void reload() => setState(() { data = widget.controller.read('orders/${widget.id}/fulfillment'); });
  Future<void> change(Map<String, dynamic> current, String status) async {
   if (busy) return;
   setState(() { busy = true; error = null; });

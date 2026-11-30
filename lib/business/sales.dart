@@ -237,7 +237,7 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.existing == null ? 'تجهيز عرض جديد' : 'تعديل العرض')),
     body: SafeArea(child: FutureBuilder<Map<String, dynamic>>(future: options, builder: (context, snapshot) {
-      if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: () => setState(() => options = loadOptions()));
+      if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: () => setState(() { options = loadOptions(); }));
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
       final config = snapshot.data!, disabled = busy || uncertain;
       return Form(key: form, child: ListView(padding: const EdgeInsets.all(20), children: [
