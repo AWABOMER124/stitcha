@@ -38,7 +38,7 @@ jobs:
       - name: Validate release inputs and prepare private upload key
         shell: python
         run: |
-          import os,re,base64,pathlib,urllib.parse,ipaddress
+          import os,re,base64,pathlib,urllib.parse,urllib.request,urllib.error,ipaddress
           url=urllib.parse.urlsplit(os.environ['BUSINESS_API_BASE_URL'])
           assert url.scheme=='https' and url.hostname and not url.username and not url.password and not url.query and not url.fragment and url.path=='/api/business/', 'A trusted HTTPS business API is required'
           assert url.hostname.lower()!='localhost' and not url.hostname.lower().endswith(('.local','.internal')), 'Public HTTPS API required'
@@ -47,6 +47,13 @@ jobs:
           assert address is None or address.is_global, 'Public HTTPS API required'
           assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?',os.environ['BUSINESS_VERSION_NAME']), 'Invalid version name'
           assert re.fullmatch(r'[1-9][0-9]{0,8}',os.environ['BUSINESS_VERSION_CODE']), 'Invalid version code'
+          try:
+              response=urllib.request.urlopen(os.environ['BUSINESS_API_BASE_URL']+'me',timeout=20)
+          except urllib.error.HTTPError as error: response=error
+          assert response.status==401 and 'no-store' in response.headers.get('Cache-Control',''), 'Deploy and verify the business API before preparing a Play release'
+          for policy in ['privacy','account-deletion']:
+              with urllib.request.urlopen('https://wassla-sd.shop/'+policy,timeout=20) as response:
+                  assert response.status==200 and 'وصلة للأعمال' in response.read().decode('utf-8'), 'Publish the business privacy and account-deletion pages before release'
           for name in ['WASLA_BUSINESS_KEYSTORE_BASE64','WASLA_BUSINESS_STORE_PASSWORD','WASLA_BUSINESS_KEY_ALIAS','WASLA_BUSINESS_KEY_PASSWORD']:
               assert os.environ.get(name), 'Missing private upload signing configuration'
           target=pathlib.Path(os.environ['RUNNER_TEMP'])/'wasla-business-upload.jks'

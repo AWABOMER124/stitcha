@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'controller.dart';
 import 'models.dart';
@@ -7,6 +8,15 @@ import 'sales.dart';
 import 'fulfillment.dart';
 
 const businessGreen = Color(0xff08ad94);
+Future<void> openBusinessLink(BuildContext context, String url) async {
+  try { await const MethodChannel('shop.wassla.business/share').invokeMethod<void>('openLink', {'url': url}); }
+  on MissingPluginException {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ الرابط')));
+  } on PlatformException {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط. حاول مجددًا.')));
+  }
+}
 class WaslaBusinessApp extends StatelessWidget {
   final BusinessController controller;
   const WaslaBusinessApp({super.key, required this.controller});
@@ -64,6 +74,7 @@ class _BusinessLoginState extends State<BusinessLogin> {
       validator: (s) => s == null || s.isEmpty ? 'أدخل كلمة المرور' : null), const SizedBox(height: 16),
     if (widget.controller.error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(widget.controller.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
     FilledButton(onPressed: widget.controller.busy ? null : submit, child: Text(widget.controller.busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول')),
+    TextButton(onPressed: () => openBusinessLink(context, 'https://wassla-sd.shop/privacy'), child: const Text('سياسة الخصوصية')),
   ]))))))));
 }
 class ContextPicker extends StatelessWidget {
@@ -135,6 +146,9 @@ class BusinessAccount extends StatelessWidget {
     Text(controller.profile!.name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 8),
     Text(controller.context!.name, textAlign: TextAlign.center), const SizedBox(height: 32),
     OutlinedButton.icon(onPressed: controller.switchContext, icon: const Icon(Icons.swap_horiz), label: const Text('تغيير جهة العمل')),
+    const SizedBox(height: 12), OutlinedButton.icon(onPressed: () => openBusinessLink(context, 'https://wa.me/249915970000'), icon: const Icon(Icons.support_agent), label: const Text('خدمة العملاء عبر واتساب')),
+    const SizedBox(height: 12), TextButton(onPressed: () => openBusinessLink(context, 'https://wassla-sd.shop/privacy'), child: const Text('سياسة الخصوصية')),
+    TextButton(onPressed: () => openBusinessLink(context, 'https://wassla-sd.shop/account-deletion'), child: const Text('طلب حذف الحساب والبيانات')),
     const SizedBox(height: 12), OutlinedButton.icon(onPressed: controller.logout, icon: const Icon(Icons.logout), label: const Text('تسجيل الخروج')),
   ]);
 }

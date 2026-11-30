@@ -6,6 +6,7 @@ import io.flutter.plugin.common.MethodChannel
 import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -62,6 +63,16 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shop.wassla.business/share")
             .setMethodCallHandler { call, result ->
+                if (call.method == "openLink") {
+                    val raw = call.argument<String>("url")
+                    val uri = raw?.let { Uri.parse(it) }
+                    val allowed = uri?.scheme == "https" && uri.userInfo == null && uri.fragment == null &&
+                        (uri.host == "wassla-sd.shop" && uri.path in setOf("/privacy", "/account-deletion") || uri.host == "wa.me" && uri.path == "/249915970000")
+                    if (!allowed || raw == null || raw.length > 2048) { result.error("INVALID_LINK", "رابط غير مسموح", null); return@setMethodCallHandler }
+                    try { startActivity(Intent(Intent.ACTION_VIEW, uri)); result.success(null) }
+                    catch (_: ActivityNotFoundException) { result.error("UNAVAILABLE", "لا يوجد تطبيق متاح لفتح الرابط", null) }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "shareText") { result.notImplemented(); return@setMethodCallHandler }
                 val text = call.argument<String>("text")
                 if (text.isNullOrBlank() || text.length > 4000) {
