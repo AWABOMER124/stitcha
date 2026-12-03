@@ -83,4 +83,12 @@ describe('database-backed assisted checkout', () => {
     await expect(checkoutQuote(quote.token, address, 'https://synthetic.example')).rejects.toThrow('صلاحيته');
     expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inventoryId } })).quantity).toBe(before.quantity);
   });
+  it('keeps a converted sales order in the creator current active branch', async () => {
+    const branch = await prisma.branch.create({ data: { merchantId, name: 'Synthetic sales branch' } });
+    await prisma.merchantUser.update({ where: { userId_merchantId: { userId, merchantId } }, data: { branchId: branch.id } });
+    const quote = await offer();
+    await checkoutQuote(quote.token, address, 'https://synthetic.example');
+    const saved = await prisma.salesQuote.findUniqueOrThrow({ where: { id: quote.id }, include: { order: true } });
+    expect(saved.order?.branchId).toBe(branch.id);
+  });
 });

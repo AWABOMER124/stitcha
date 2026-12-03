@@ -206,16 +206,16 @@
       "route": "/dashboard/notifications/preferences"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "native-original-pdf-print-channel",
+      "apiAudit": "merchant-branch-permission-scoped; payment-and-shipment-guards-tested",
+      "acceptance": "isolated-API-and-simulator-browser-passed; physical-Android-and-real-provider-pending",
       "role": "merchant",
       "route": "/dashboard/orders/[id]/label"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "native-orders-and-fulfillment",
+      "apiAudit": "merchant-branch-permission-scoped; payment-and-shipment-guards-tested",
+      "acceptance": "isolated-API-and-simulator-browser-passed; physical-Android-and-real-provider-pending",
       "role": "merchant",
       "route": "/dashboard/orders/[id]"
     },
@@ -234,16 +234,16 @@
       "route": "/dashboard/orders/new"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "native-orders-and-fulfillment",
+      "apiAudit": "merchant-branch-permission-scoped; payment-and-shipment-guards-tested",
+      "acceptance": "isolated-API-and-simulator-browser-passed; physical-Android-and-real-provider-pending",
       "role": "merchant",
       "route": "/dashboard/orders"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "merchant",
       "route": "/dashboard"
     },
@@ -283,9 +283,9 @@
       "route": "/dashboard/reports"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "assisted-sales implemented; device acceptance pending",
+      "apiAudit": "merchant and staff scoped business API",
+      "acceptance": "CI and real isolated API/customer COD browser workflow passed; physical Android and provider sandbox payment pending",
       "role": "merchant",
       "route": "/dashboard/sales"
     },
@@ -458,9 +458,9 @@
       "route": "/admin/merchants/[id]"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "platform",
       "route": "/admin/merchants"
     },
@@ -486,9 +486,9 @@
       "route": "/admin/orders"
     },
     {
-      "androidImplementation": "pending",
-      "apiAudit": "pending",
-      "acceptance": "pending",
+      "androidImplementation": "foundation-read-only",
+      "apiAudit": "foundation-api-added",
+      "acceptance": "automated-tests-passed; browser-and-device-acceptance-in-progress",
       "role": "platform",
       "route": "/admin"
     },
@@ -549,5 +549,29 @@
       "route": "/admin/verifications"
     }
   ],
-  "date": "2026-11-29"
+  "date": "2026-11-29",
+  "nativeFoundationScreens": [
+    "login",
+    "contextSelection",
+    "merchantOverview",
+    "merchantOrders",
+    "orderDetails",
+    "platformOverview",
+    "platformMerchants",
+    "account"
+  ],
+  "nativeSalesScreens": [
+    "salesList",
+    "saleEditor",
+    "saleDetail",
+    "productPicker",
+    "approvalConfirmation",
+    "androidShareChooser"
+  ],
+  "nativeFulfillmentScreens": [
+    "orderActions",
+    "carrierPicker",
+    "shipmentTimeline",
+    "nativePdfPrinting"
+  ]
 }

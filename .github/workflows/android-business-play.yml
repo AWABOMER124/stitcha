@@ -1,0 +1,91 @@
+name: Android business Play bundle
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: Trusted public HTTPS business API ending in /api/business/
+        required: true
+        type: string
+      version_name:
+        description: Release version name
+        required: true
+        default: '1.0.0'
+        type: string
+      version_code:
+        description: Positive version code higher than every prior Play upload
+        required: true
+        default: '1'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: android-business-play
+  cancel-in-progress: false
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    environment: google-play
+    env:
+      BUSINESS_API_BASE_URL: ${{ inputs.api_base_url }}
+      BUSINESS_VERSION_NAME: ${{ inputs.version_name }}
+      BUSINESS_VERSION_CODE: ${{ inputs.version_code }}
+      WASLA_BUSINESS_KEYSTORE_BASE64: ${{ secrets.WASLA_BUSINESS_KEYSTORE_BASE64 }}
+      WASLA_BUSINESS_STORE_PASSWORD: ${{ secrets.WASLA_BUSINESS_STORE_PASSWORD }}
+      WASLA_BUSINESS_KEY_ALIAS: ${{ secrets.WASLA_BUSINESS_KEY_ALIAS }}
+      WASLA_BUSINESS_KEY_PASSWORD: ${{ secrets.WASLA_BUSINESS_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Validate release inputs and prepare private upload key
+        shell: python
+        run: |
+          import os,re,base64,pathlib,urllib.parse,urllib.request,urllib.error,ipaddress
+          url=urllib.parse.urlsplit(os.environ['BUSINESS_API_BASE_URL'])
+          assert url.scheme=='https' and url.hostname and not url.username and not url.password and not url.query and not url.fragment and url.path=='/api/business/', 'A trusted HTTPS business API is required'
+          assert url.hostname.lower()!='localhost' and not url.hostname.lower().endswith(('.local','.internal')), 'Public HTTPS API required'
+          try: address=ipaddress.ip_address(url.hostname)
+          except ValueError: address=None
+          assert address is None or address.is_global, 'Public HTTPS API required'
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?',os.environ['BUSINESS_VERSION_NAME']), 'Invalid version name'
+          assert re.fullmatch(r'[1-9][0-9]{0,8}',os.environ['BUSINESS_VERSION_CODE']), 'Invalid version code'
+          try:
+              response=urllib.request.urlopen(os.environ['BUSINESS_API_BASE_URL']+'me',timeout=20)
+          except urllib.error.HTTPError as error: response=error
+          assert response.status==401 and 'no-store' in response.headers.get('Cache-Control',''), 'Deploy and verify the business API before preparing a Play release'
+          for policy in ['privacy','account-deletion']:
+              with urllib.request.urlopen('https://wassla-sd.shop/'+policy,timeout=20) as response:
+                  assert response.status==200 and 'وصلة للأعمال' in response.read().decode('utf-8'), 'Publish the business privacy and account-deletion pages before release'
+          for name in ['WASLA_BUSINESS_KEYSTORE_BASE64','WASLA_BUSINESS_STORE_PASSWORD','WASLA_BUSINESS_KEY_ALIAS','WASLA_BUSINESS_KEY_PASSWORD']:
+              assert os.environ.get(name), 'Missing private upload signing configuration'
+          target=pathlib.Path(os.environ['RUNNER_TEMP'])/'wasla-business-upload.jks'
+          target.write_bytes(base64.b64decode(os.environ['WASLA_BUSINESS_KEYSTORE_BASE64'],validate=True))
+          target.chmod(0o600)
+          with open(os.environ['GITHUB_ENV'],'a') as out: out.write('WASLA_BUSINESS_STORE_FILE='+str(target)+'\n')
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: 3.41.5
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test test/business
+      - name: Build signed Google Play app bundle
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          flutter build appbundle --release -t lib/main_business.dart --dart-define=WASLA_BUSINESS=true --dart-define="BUSINESS_API_BASE_URL=$BUSINESS_API_BASE_URL" --build-name="$BUSINESS_VERSION_NAME" --build-number="$BUSINESS_VERSION_CODE"
+          "$JAVA_HOME/bin/jarsigner" -verify build/app/outputs/bundle/release/app-release.aab
+          python3 ops/android/audit_native_bundle.py build/app/outputs/bundle/release/app-release.aab --require-signature > build/play-native-audit.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wasla-business-play-bundle
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/play-native-audit.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Remove temporary upload key
+        if: always()
+        shell: python
+        run: |
+          import os,pathlib
+          target=pathlib.Path(os.environ['RUNNER_TEMP'])/'wasla-business-upload.jks'
+          target.unlink(missing_ok=True)

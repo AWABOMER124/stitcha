@@ -205,8 +205,13 @@ export async function updateOrderStatus(
   newStatus: OrderStatus,
   note?: string,
   userId?: string,
+  branchId?: string,
+  expectedStatus?: OrderStatus,
+  guardCarrierState = false,
 ) {
   const order = await getOrder(merchantId, id);
+  if (branchId && order.branchId !== branchId) throw new NotFoundError('Order', id);
+  if (expectedStatus && order.status !== expectedStatus) throw new BusinessRuleError('تغير الطلب. حدّث التفاصيل قبل المتابعة.');
 
   const allowedTransitions = VALID_STATUS_TRANSITIONS[order.status] ?? [];
   if (!allowedTransitions.includes(newStatus)) {
@@ -240,6 +245,8 @@ export async function updateOrderStatus(
     note,
     userId,
     order.status,
+    branchId,
+    guardCarrierState,
   );
 
   // Hybrid driver assignment: automation's first attempt is the nearest
