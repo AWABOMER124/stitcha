@@ -103,6 +103,8 @@ jobs:
           fi
       - name: Analyze
         run: flutter analyze
+      - name: Verify first-upload signing safeguards
+        run: python3 -m unittest discover -s ops/android -p 'test_*.py' -v
       - name: Test
         run: flutter test
 

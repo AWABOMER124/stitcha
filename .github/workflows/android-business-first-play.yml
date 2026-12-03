@@ -1,0 +1,95 @@
+name: Android business first Play bundle
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: Deployed public HTTPS business API ending in /api/business/
+        required: true
+        default: https://wassla-sd.shop/api/business/
+        type: string
+      version_name:
+        description: First release version name
+        required: true
+        default: '1.0.0'
+        type: string
+      version_code:
+        description: Positive version code higher than prior Play uploads
+        required: true
+        default: '1'
+        type: string
+      confirm_new_upload_key:
+        description: Owner-approved first upload key with encrypted backup for the owned production receiver
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: android-business-play
+  cancel-in-progress: false
+jobs:
+  first-bundle:
+    if: github.repository == 'AWABOMER124/stitcha' && github.ref == 'refs/heads/main' && inputs.confirm_new_upload_key
+    runs-on: ubuntu-latest
+    environment: google-play
+    env:
+      BUSINESS_API_BASE_URL: ${{ inputs.api_base_url }}
+      BUSINESS_VERSION_NAME: ${{ inputs.version_name }}
+      BUSINESS_VERSION_CODE: ${{ inputs.version_code }}
+      CONFIRM_NEW_UPLOAD_KEY: ${{ inputs.confirm_new_upload_key && 'true' || 'false' }}
+      GITHUB_TOKEN: ${{ github.token }}
+      WASLA_BUSINESS_KEYSTORE_BASE64: ${{ secrets.WASLA_BUSINESS_KEYSTORE_BASE64 }}
+      WASLA_BUSINESS_STORE_PASSWORD: ${{ secrets.WASLA_BUSINESS_STORE_PASSWORD }}
+      WASLA_BUSINESS_KEY_ALIAS: ${{ secrets.WASLA_BUSINESS_KEY_ALIAS }}
+      WASLA_BUSINESS_KEY_PASSWORD: ${{ secrets.WASLA_BUSINESS_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Validate release inputs and published services
+        shell: python
+        run: |
+          import os,re,urllib.parse,ipaddress
+          url=urllib.parse.urlsplit(os.environ['BUSINESS_API_BASE_URL'])
+          assert url.scheme=='https' and url.hostname and not url.username and not url.password and not url.query and not url.fragment and url.path=='/api/business/'
+          assert url.hostname.lower()!='localhost' and not url.hostname.lower().endswith(('.local','.internal'))
+          try: address=ipaddress.ip_address(url.hostname)
+          except ValueError: address=None
+          assert address is None or address.is_global
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?',os.environ['BUSINESS_VERSION_NAME'])
+          assert re.fullmatch(r'[1-9][0-9]{0,8}',os.environ['BUSINESS_VERSION_CODE'])
+      - run: python3 ops/android/check_play_readiness.py --api "${BUSINESS_API_BASE_URL}me"
+      - name: Test first-upload guards without generating a key
+        run: python3 -m unittest discover -s ops/android -p 'test_*.py' -v
+      - name: Initialize explicitly approved first upload key
+        run: python3 ops/android/prepare_first_upload_key.py
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: 3.41.5
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test test/business
+      - name: Build signed first Google Play app bundle
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          flutter build appbundle --release -t lib/main_business.dart --dart-define=WASLA_BUSINESS=true --dart-define="BUSINESS_API_BASE_URL=$BUSINESS_API_BASE_URL" --build-name="$BUSINESS_VERSION_NAME" --build-number="$BUSINESS_VERSION_CODE"
+          "$JAVA_HOME/bin/jarsigner" -verify build/app/outputs/bundle/release/app-release.aab
+          python3 ops/android/audit_native_bundle.py build/app/outputs/bundle/release/app-release.aab --require-signature > build/play-native-audit.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wasla-business-first-play-bundle
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/play-native-audit.json
+            ${{ runner.temp }}/wasla-first-upload/upload-certificate.pem
+            ${{ runner.temp }}/wasla-first-upload/upload-key-manifest.json
+            ${{ runner.temp }}/wasla-first-upload/upload-key-backup.tar.gpg
+          retention-days: 14
+          if-no-files-found: error
+      - name: Remove private temporary upload key
+        if: always()
+        shell: python
+        run: |
+          import os,pathlib
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'wasla-first-upload'/'wasla-upload.p12').unlink(missing_ok=True)
