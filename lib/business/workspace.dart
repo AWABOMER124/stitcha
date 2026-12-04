@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'dart:math';
 import 'package:flutter/services.dart';
 import 'app.dart';
 import 'controller.dart';
 import 'preferences.dart';
 import 'strings.dart';
+import 'models.dart';
 
 String businessAssetUrl(String value) => Uri.parse(const String.fromEnvironment('BUSINESS_API_BASE_URL', defaultValue: 'https://wassla-sd.shop/api/business/')).resolve(value).toString();
 
@@ -143,6 +145,8 @@ class _BusinessEditorState extends State<BusinessEditor> {
   final images = <String>[];
   List<Map<String,dynamic>> categories = [];
   bool loading = false, saving = false;
+  final requestKey = List.generate(16, (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2,'0')).join();
+  Map<String,dynamic>? stockPayload;
   String? error;
   @override
   void initState() { super.initState(); initialize(); }
@@ -166,7 +170,7 @@ class _BusinessEditorState extends State<BusinessEditor> {
     'products' => {'name':'الاسم','description':'الوصف','price':'السعر','compareAtPrice':'سعر المقارنة','sku':'الرمز المرجعي SKU'},
     'categories' => {'name':'الاسم','description':'الوصف'},
     'customers' => {'name':'الاسم','phone':'رقم الجوال','email':'البريد الإلكتروني','notes':'ملاحظات'},
-    'inventory' => {'quantity':'التغيير في الكمية','reason':'سبب التعديل'},
+    'inventory' => {'quantity':'التغيير في الكمية','reason':'سبب التعديل', if (widget.controller.context!.can('inventory:update')) 'lowStockThreshold':'حد التنبيه'},
     'settings' => {'name':'اسم المتجر','description':'الوصف','phone':'جوال المتجر','address':'عنوان المتجر'},
     'storefront' => {'welcomeText':'نص الترحيب','minimumOrderAmount':'الحد الأدنى للطلب','primaryColor':'اللون الأساسي','accentColor':'لون التمييز'},
     _ => {},
@@ -175,9 +179,10 @@ class _BusinessEditorState extends State<BusinessEditor> {
     'products' => {'isActive':'نشط في المتجر','isFeatured':'منتج مميز'},
     'categories' => {'isActive':'نشط في المتجر'},
     'storefront' => {'isOpen':'المتجر مفتوح','deliveryEnabled':'إتاحة التوصيل','pickupEnabled':'إتاحة الاستلام'},
+    'inventory' => {if (widget.controller.context!.can('inventory:update')) 'trackInventory':'تتبع المخزون'},
     _ => {},
   };
-  bool number(String key) => const ['price','compareAtPrice','quantity','minimumOrderAmount'].contains(key);
+  bool number(String key) => const ['price','compareAtPrice','quantity','minimumOrderAmount','lowStockThreshold'].contains(key);
   Future<void> addCategory() async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => BusinessEditor(controller: widget.controller, path: 'categories')));
     if (saved != true || !mounted) return;
@@ -207,17 +212,17 @@ class _BusinessEditorState extends State<BusinessEditor> {
     for (final key in booleans.keys) { data[key] = values[key]; }
     if (widget.path == 'products') { if (values['categoryId'] == null) { setState(() => error = bt(context, 'اختر تصنيفًا')); return; } data['categoryId'] = values['categoryId']; data['images'] = images; }
     var path = widget.path;
-    if (path == 'inventory') { path = 'inventory/adjust'; data['productId'] = values['productId']; }
+    if (path == 'inventory') { path = 'inventory/adjust'; data['productId'] = values['productId']; data['requestKey'] = requestKey; stockPayload ??= Map<String,dynamic>.from(data); }
     else if (widget.item != null && const ['products','categories','customers'].contains(path)) { path += '/${values['id']}'; }
     setState(() { saving = true; error = null; });
-    try { await widget.controller.write(path, data); if (mounted) Navigator.of(context).pop(true); }
-    catch (e) { if (mounted) setState(() => error = e.toString()); }
+    try { await widget.controller.write(path, stockPayload ?? data); if (mounted) Navigator.of(context).pop(true); }
+    catch (e) { if (mounted) setState(() { error = e.toString(); if (e is BusinessFailure && (e.status == 400 || e.status == 422)) stockPayload = null; }); }
     finally { if (mounted) setState(() => saving = false); }
   }
   @override
   Widget build(BuildContext context) => PopScope(canPop: !saving, child: Scaffold(appBar: AppBar(title: BText(widget.item == null ? 'إضافة' : 'تعديل')), body: SafeArea(child: loading ? const Center(child: CircularProgressIndicator()) : Form(key: form, child: ListView(padding: const EdgeInsets.all(20), children: [
     if (error != null) Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-    for (final entry in definitions.entries) Padding(padding: const EdgeInsets.only(bottom: 16), child: TextFormField(controller: fields[entry.key], enabled: !saving, maxLines: entry.key == 'description' || entry.key == 'notes' ? 3 : 1, textDirection: number(entry.key) || entry.key.contains('Color') || entry.key == 'phone' || entry.key == 'email' ? TextDirection.ltr : null, keyboardType: number(entry.key) ? const TextInputType.numberWithOptions(decimal: true, signed: true) : entry.key == 'email' ? TextInputType.emailAddress : TextInputType.text,
+    for (final entry in definitions.entries) Padding(padding: const EdgeInsets.only(bottom: 16), child: TextFormField(controller: fields[entry.key], enabled: !saving && stockPayload == null, maxLines: entry.key == 'description' || entry.key == 'notes' ? 3 : 1, textDirection: number(entry.key) || entry.key.contains('Color') || entry.key == 'phone' || entry.key == 'email' ? TextDirection.ltr : null, keyboardType: number(entry.key) ? const TextInputType.numberWithOptions(decimal: true, signed: true) : entry.key == 'email' ? TextInputType.emailAddress : TextInputType.text,
       decoration: InputDecoration(labelText: bt(context, entry.value)), validator: (v) {
         final s = v?.trim() ?? '';
         if ((entry.key == 'name' || entry.key == 'reason') && s.length < 2) return bt(context, 'أدخل اسمًا من حرفين على الأقل');
@@ -232,7 +237,7 @@ class _BusinessEditorState extends State<BusinessEditor> {
       const SizedBox(height: 16), Wrap(spacing: 12, runSpacing: 12, children: [for (final image in images) SizedBox(width: 112, height: 128, child: Stack(children: [ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(businessAssetUrl(image), width: 112, height: 112, fit: BoxFit.cover, errorBuilder: (_, error, stack) => const SizedBox(width: 112, height: 112, child: Icon(Icons.image_outlined)))), Positioned(top: 0, right: 0, child: IconButton.filledTonal(tooltip: bt(context, 'إزالة الصورة'), onPressed: saving ? null : () => setState(() => images.remove(image)), icon: const Icon(Icons.close, size: 18)))]))]),
       OutlinedButton.icon(onPressed: saving || images.length >= 10 ? null : pickImage, icon: const Icon(Icons.add_photo_alternate_outlined), label: const BText('اختيار صورة')),
     ],
-    for (final entry in booleans.entries) SwitchListTile(contentPadding: EdgeInsets.zero, title: BText(entry.value), value: values[entry.key] == true, onChanged: saving ? null : (v) => setState(() => values[entry.key] = v)),
-    const SizedBox(height: 20), FilledButton(onPressed: saving ? null : save, child: BText(saving ? 'جارٍ الحفظ…' : 'حفظ')),
+    for (final entry in booleans.entries) SwitchListTile(contentPadding: EdgeInsets.zero, title: BText(entry.value), value: values[entry.key] == true, onChanged: saving || stockPayload != null ? null : (v) => setState(() => values[entry.key] = v)),
+    const SizedBox(height: 20), FilledButton(onPressed: saving ? null : save, child: BText(saving ? 'جارٍ الحفظ…' : stockPayload != null ? 'إعادة التحقق من نفس الطلب' : 'حفظ')),
   ])))));
 }

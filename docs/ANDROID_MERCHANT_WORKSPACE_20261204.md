@@ -9,7 +9,7 @@ The Android app previously exposed a minimal overview, order list, negotiated sa
 - Products: paginated search, create/edit name, description, price, compare-at price, SKU, category, visibility and featured status, multiple product image selection through the Android document picker and authenticated image upload. Existing plan limits apply.
 - Categories: list, create and edit. The product form can open category creation when the store has none.
 - Customers: merchant-wide authorized list, create and edit basic contact data and notes. Branch-restricted users cannot read the store-wide directory.
-- Inventory: branch-scoped stock list and audited quantity adjustments; quantities cannot fall below reserved units. Adjustment requests are not automatically retried.
+- Inventory: branch-scoped stock list and audited quantity adjustments; quantities cannot fall below reserved units. Adjustment requests use a stable request key and movement fingerprint: retries of the same request never apply the delta twice. Tracking and low-stock threshold changes also require inventory:update.
 - Finance: authorized merchant-wide overview, transactions and settlements. Displayed estimates are explicitly distinguished from withdrawable balances. No transfer or payout actions are introduced.
 - Storefront: opening status, delivery/pickup, minimum order, welcome text and primary/accent colors; profile name, description, phone and address. Existing theme content is preserved when colors change.
 - Access: password recovery submits to the existing account recovery service and displays the same generic response regardless of account existence. Password reset completion follows the secure emailed website link.

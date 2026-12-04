@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import prisma from '@/lib/db/prisma';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors';
@@ -96,15 +97,23 @@ export async function workspaceWrite(context: BusinessContext, userId: string, p
   }
   if (path === 'inventory/adjust') {
     const merchantId = workspaceMerchant(context, 'inventory:adjust');
-    const data = z.object({ productId: z.string().cuid(), quantity: z.number().int().min(-1000000).max(1000000), reason: z.string().trim().min(2).max(200) }).strict().parse(raw);
+    const data = z.object({ productId: z.string().cuid(), quantity: z.number().int().min(-1000000).max(1000000), reason: z.string().trim().min(2).max(200), requestKey: z.string().regex(/^[a-f0-9]{32}$/), trackInventory: z.boolean().optional(), lowStockThreshold: z.number().int().min(0).max(1000000).optional() }).strict().parse(raw);
+    if (data.trackInventory !== undefined || data.lowStockThreshold !== undefined) requireBusinessPermission(context, 'inventory:update');
+    const movementId = 'mb' + createHash('sha256').update(`${merchantId}:${userId}:${data.requestKey}`).digest('hex').slice(0, 30);
+    const fingerprint = createHash('sha256').update(JSON.stringify(data)).digest('hex');
     return prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM inventory_items WHERE "merchantId"=${merchantId} AND "productId"=${data.productId} FOR UPDATE`;
       const current = await tx.inventoryItem.findFirst({ where: { merchantId, productId: data.productId, ...(context.branchId ? { branchId: context.branchId } : {}) } });
       if (!current) throw new NotFoundError('Inventory', 'المخزون غير موجود.');
+      const previous = await tx.stockMovement.findUnique({ where: { id: movementId } });
+      if (previous) {
+        if (previous.inventoryItemId !== current.id || previous.reference !== fingerprint) throw new ValidationError('راجع المخزون قبل إنشاء تعديل آخر.');
+        return current;
+      }
       const next = current.quantity + data.quantity;
       if (next < current.reservedQuantity || next < 0) throw new ValidationError('لا يمكن خفض المخزون عن الكمية المحجوزة.');
-      const updated = await tx.inventoryItem.update({ where: { id: current.id }, data: { quantity: next } });
-      await tx.stockMovement.create({ data: { inventoryItemId: current.id, type: 'ADJUSTMENT', quantity: data.quantity, previousQuantity: current.quantity, newQuantity: next, reason: data.reason, createdById: userId } });
+      const updated = await tx.inventoryItem.update({ where: { id: current.id }, data: { quantity: next, ...(data.trackInventory === undefined ? {} : { trackInventory: data.trackInventory }), ...(data.lowStockThreshold === undefined ? {} : { lowStockThreshold: data.lowStockThreshold }) } });
+      await tx.stockMovement.create({ data: { id: movementId, inventoryItemId: current.id, type: 'ADJUSTMENT', quantity: data.quantity, previousQuantity: current.quantity, newQuantity: next, reason: data.reason, reference: fingerprint, createdById: userId } });
       return updated;
     });
   }

@@ -41,10 +41,11 @@ describe('Native merchant workspace isolation and writes', () => {
     expect(await prisma.inventoryItem.count({ where: { productId: p.id } })).toBe(1);
   });
   it('records stock adjustments atomically and never consumes reserved stock', async () => {
-    await workspaceWrite(owner, userId, 'inventory/adjust', { productId, quantity: -2, reason: 'Synthetic count correction' });
+    await workspaceWrite(owner, userId, 'inventory/adjust', { productId, quantity: -2, reason: 'Synthetic count correction', requestKey: '1'.repeat(32) });
+    await Promise.all([1, 2].map(() => workspaceWrite(owner, userId, 'inventory/adjust', { productId, quantity: -2, reason: 'Synthetic count correction', requestKey: '1'.repeat(32) })));
     expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { productId } })).quantity).toBe(8);
-    await expect(workspaceWrite(owner, userId, 'inventory/adjust', { productId, quantity: -6, reason: 'Would consume reserved units' })).rejects.toThrow();
-    await expect(workspaceWrite(foreign, userId, 'inventory/adjust', { productId, quantity: 1, reason: 'Foreign stock attempt' })).rejects.toThrow();
+    await expect(workspaceWrite(owner, userId, 'inventory/adjust', { productId, quantity: -6, reason: 'Would consume reserved units', requestKey: '2'.repeat(32) })).rejects.toThrow();
+    await expect(workspaceWrite(foreign, userId, 'inventory/adjust', { productId, quantity: 1, reason: 'Foreign stock attempt', requestKey: '3'.repeat(32) })).rejects.toThrow();
     expect(await prisma.stockMovement.count({ where: { inventoryItem: { productId } } })).toBe(1);
   });
   it('preserves custom storefront fields while changing colors and exposes only safe settings', async () => {
