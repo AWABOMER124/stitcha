@@ -6,6 +6,7 @@ import { enforceRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { getPublicOrigin } from '@/lib/public-origin';
 import { businessSalesOptions, businessSalesProducts, businessSalesList, businessSalesDetail, businessSalesCreate, businessSalesUpdate, businessSalesDecision } from '@/modules/business-mobile/sales';
 import { fulfillmentDetails, changeFulfillmentStatus, fulfillmentCarriers, chooseFulfillmentCarrier, fulfillmentWaybill } from '@/modules/business-mobile/fulfillment';
+import { workspaceRead, workspaceWrite, workspaceImage } from '@/modules/business-mobile/workspace';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 const credentials = z.object({ identifier: z.string().trim().min(1).max(254), password: z.string().min(1).max(256) }).strict();
@@ -26,6 +27,15 @@ async function handle(request: Request) {
   if (request.method === 'GET' && path === 'me') { const { user, contexts } = await requireBusinessSession(request); return businessData({ user, contexts }); }
   if (request.method === 'GET' || request.method === 'POST') {
    const { context, user } = await requireBusinessContext(request);
+   if (request.method === 'POST' && path === 'products/images') {
+    enforceRateLimit('business-images:' + user.id, 30, 3600000);
+    return businessData(await workspaceImage(context, request));
+   }
+   if (/^(products|categories|customers|inventory|finance|storefront|settings)(\/|$)/.test(path)) {
+    const data = request.method === 'GET' ? await workspaceRead(context, path, url) : await workspaceWrite(context, user.id, path, await readBusinessJson(request));
+    if (data !== undefined) return businessData(data);
+    return Response.json({ message: 'المسار غير متاح.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+   }
    const sale = /^sales\/([a-zA-Z0-9_-]{1,64})(?:\/(decision))?$/.exec(path);
    const operation = /^orders\/([a-zA-Z0-9_-]{1,64})\/(fulfillment|status|carriers|shipment|waybill)$/.exec(path);
    if (request.method === 'POST') {

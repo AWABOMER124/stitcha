@@ -12,6 +12,10 @@ const staff = WorkContext(id: 'merchant:two', name: 'الفرع الثاني', r
 const platform = WorkContext(id: 'platform', name: 'إدارة وصلة', role: 'PLATFORM_SUPPORT', kind: 'platform', permissions: ['platform:dashboard', 'platform:merchants:read']);
 class FakeRepository implements BusinessRepository {
   @override
+  Future<void> recoverPassword(String email) async {}
+  @override
+  Future<String> uploadImage(Uint8List bytes, WorkContext context) async => '/uploads/test.webp';
+  @override
   Future<Uint8List> download(String path, WorkContext context) async => Uint8List.fromList('%PDF-test-only'.codeUnits);
   @override
   Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body) async => {};

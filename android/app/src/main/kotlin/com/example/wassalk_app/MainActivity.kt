@@ -4,6 +4,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.content.Intent
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
@@ -17,11 +18,47 @@ import android.print.PrintManager
 import android.print.PageRange
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.ByteArrayOutputStream
 
 class MainActivity : FlutterActivity() {
+    private var pendingImage: MethodChannel.Result? = null
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != 4701) { super.onActivityResult(requestCode, resultCode, data); return }
+        val result = pendingImage ?: return
+        pendingImage = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) { result.success(null); return }
+        Thread {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(65536)
+                    while (output.size() <= 5 * 1024 * 1024) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                runOnUiThread {
+                    if (bytes == null || bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) result.error("IMAGE_SIZE", "الصورة كبيرة جدًا.", null)
+                    else result.success(bytes)
+                }
+            } catch (_: Exception) { runOnUiThread { result.error("IMAGE_READ", "تعذر قراءة الصورة.", null) } }
+        }.start()
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         if (applicationContext.packageName != "shop.wassla.business") return
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shop.wassla.business/media")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "pickImage") { result.notImplemented(); return@setMethodCallHandler }
+                if (pendingImage != null) { result.error("BUSY", "اختر الصورة أولًا.", null); return@setMethodCallHandler }
+                pendingImage = result
+                try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "image/*"; addCategory(Intent.CATEGORY_OPENABLE) }, 4701) }
+                catch (_: ActivityNotFoundException) { pendingImage = null; result.error("UNAVAILABLE", "اختيار الصور غير متاح.", null) }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shop.wassla.business/printing")
             .setMethodCallHandler { call, result ->
                 if (call.method != "printPdf") { result.notImplemented(); return@setMethodCallHandler }
@@ -67,7 +104,7 @@ class MainActivity : FlutterActivity() {
                     val raw = call.argument<String>("url")
                     val uri = raw?.let { Uri.parse(it) }
                     val allowed = uri?.scheme == "https" && uri.userInfo == null && uri.fragment == null &&
-                        (uri.host == "wassla-sd.shop" && uri.path in setOf("/privacy", "/account-deletion") || uri.host == "wa.me" && uri.path == "/249915970000")
+                        (uri.host == "wassla-sd.shop" && (uri.path in setOf("/privacy", "/account-deletion", "/forgot-password", "/dashboard/delivery/partners", "/dashboard/staff", "/dashboard/subscription", "/dashboard/affiliates", "/dashboard/storefront/customize") || uri.path?.matches(Regex("/store/[a-zA-Z0-9_%.-]+")) == true) || uri.host == "wa.me" && uri.path == "/249915970000")
                     if (!allowed || raw == null || raw.length > 2048) { result.error("INVALID_LINK", "رابط غير مسموح", null); return@setMethodCallHandler }
                     try { startActivity(Intent(Intent.ACTION_VIEW, uri)); result.success(null) }
                     catch (_: ActivityNotFoundException) { result.error("UNAVAILABLE", "لا يوجد تطبيق متاح لفتح الرابط", null) }

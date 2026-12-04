@@ -8,6 +8,8 @@ abstract class BusinessRepository {
   Future<BusinessProfile?> restore();
   Future<BusinessProfile> login(String identifier, String password);
   Future<void> logout();
+  Future<void> recoverPassword(String email);
+  Future<String> uploadImage(Uint8List bytes, WorkContext context);
   Future<Map<String, dynamic>> get(String path, WorkContext context, {Map<String, dynamic>? query});
   Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body);
   Future<Uint8List> download(String path, WorkContext context);
@@ -146,6 +148,23 @@ class BusinessApi implements BusinessRepository {
       return _data(await dio.post<dynamic>(path, data: body, options: Options(headers: {
         'Authorization': 'Bearer $token', 'X-Wasla-Context': context.id,
       })));
+    } on DioException catch (e) { throw _failure(e); }
+  }
+  @override
+  Future<void> recoverPassword(String email) async {
+    try { await dio.post<dynamic>(Uri.parse(dio.options.baseUrl).resolve('../auth/forgot-password').toString(), data: {'email': email.trim()}); }
+    on DioException catch (e) { throw _failure(e); }
+  }
+  @override
+  Future<String> uploadImage(Uint8List bytes, WorkContext context) async {
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw const BusinessFailure('الصورة كبيرة جدًا.');
+    final token = _tokens?['accessToken'];
+    if (token is! String) throw const BusinessFailure('سجّل الدخول مجددًا.', 401);
+    final mime = bytes.length >= 12 && bytes[0] == 0x89 && bytes[1] == 0x50 ? 'image/png' : bytes.length >= 12 && bytes[0] == 0xff && bytes[1] == 0xd8 ? 'image/jpeg' : bytes.length >= 12 && String.fromCharCodes(bytes.take(4)) == 'RIFF' && String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP' ? 'image/webp' : null;
+    if (mime == null) throw const BusinessFailure('اختر صورة JPEG أو PNG أو WebP.');
+    try {
+      final result = _data(await dio.post<dynamic>('products/images', data: FormData.fromMap({'image': MultipartFile.fromBytes(bytes, filename: 'product-image', contentType: DioMediaType.parse(mime))}), options: Options(contentType: 'multipart/form-data', headers: {'Authorization': 'Bearer $token', 'X-Wasla-Context': context.id})));
+      return result['url'] as String;
     } on DioException catch (e) { throw _failure(e); }
   }
   @override

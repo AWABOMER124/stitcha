@@ -2,7 +2,7 @@ name: Android business internal build
 on:
   workflow_dispatch:
   push:
-    branches: [codex/android-business-foundation-20261129]
+    branches: [codex/android-business-foundation-20261129, codex/android-merchant-workspace-20261204]
     paths:
       - 'lib/business/**'
       - 'lib/main_business.dart'
