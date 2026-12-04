@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wassalk_app/business/controller.dart';
@@ -34,7 +35,7 @@ void main() {
    addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
    final repo = SalesRepository(), controller = BusinessController(SalesRepository());
    final c = BusinessController(repo); await c.login('employee', 'correct'); c.choose(owner);
-   await tester.pumpWidget(MaterialApp(home: BusinessSaleEditor(controller: c))); await tester.pumpAndSettle();
+   await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, home: BusinessSaleEditor(controller: c))); await tester.pumpAndSettle();
    await tapScrolled(tester, 'حفظ العرض ومراجعة الرابط');
    expect(repo.writes, isEmpty); expect(find.text('أدخل اسم العميل من 2 إلى 120 حرفًا.'), findsOneWidget);
    expect(tester.takeException(), isNull); c.dispose(); controller.dispose();
@@ -44,7 +45,7 @@ void main() {
    addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
    final repo = SalesRepository(), c = BusinessController(SalesRepository());
    final controller = BusinessController(repo); await controller.login('employee', 'correct'); controller.choose(owner);
-   await tester.pumpWidget(MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: BusinessSaleEditor(controller: controller))));
+   await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, home: Directionality(textDirection: TextDirection.rtl, child: BusinessSaleEditor(controller: controller))));
    await tester.pumpAndSettle();
    await tester.enterText(find.widgetWithText(TextFormField, 'اسم العميل'), 'عميل التجربة');
    await tester.enterText(find.widgetWithText(TextFormField, 'جوال العميل مع رمز الدولة'), '+966500000001');

@@ -19,8 +19,9 @@ export async function businessOverview(context: BusinessContext) {
  }
  if (context.role !== 'MERCHANT_OWNER' && !context.permissions.includes('orders:read')) return { cards: [] };
  const where = merchantOrdersScope(context);
- const [orders, fresh, preparing] = await Promise.all([prisma.order.count({ where }), prisma.order.count({ where: { ...where, status: 'NEW' } }), prisma.order.count({ where: { ...where, status: { in: ['ACCEPTED', 'PREPARING', 'READY'] } } })]);
- return { cards: [{ label: 'الطلبات', value: orders }, { label: 'طلبات جديدة', value: fresh }, { label: 'تحت التجهيز', value: preparing }] };
+ const [orders, fresh, preparing, completed] = await Promise.all([prisma.order.count({ where }), prisma.order.count({ where: { ...where, status: 'NEW' } }), prisma.order.count({ where: { ...where, status: { in: ['ACCEPTED', 'PREPARING', 'READY'] } } }), prisma.order.count({ where: { ...where, status: 'DELIVERED' } })]);
+ const recent = await businessOrders(context, new URL('https://example.test?page=1'));
+ return { cards: [{ label: 'الطلبات', value: orders }, { label: 'طلبات جديدة', value: fresh }, { label: 'تحت التجهيز', value: preparing }, { label: 'طلبات مكتملة', value: completed }], recentOrders: recent.items.slice(0, 5) };
 }
 const summary = { id: true, orderNumber: true, status: true, total: true, merchant: { select: { currency: true } }, createdAt: true, customerName: true } as const;
 export async function businessOrders(context: BusinessContext, url: URL) {

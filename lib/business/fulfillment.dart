@@ -1,3 +1,4 @@
+import 'strings.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,9 +53,9 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
   setState(() { busy = true; error = null; });
   try {
    final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-    title: Text('${actionLabel(status)}؟'), content: const Text('سيتم تحديث حالة الطلب في المتجر.'),
-    actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
-     FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
+    title: BText('${actionLabel(status)}؟'), content: const BText('سيتم تحديث حالة الطلب في المتجر.'),
+    actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const BText('رجوع')),
+     FilledButton(onPressed: () => Navigator.pop(context, true), child: const BText('تأكيد'))]));
    if (confirm != true || !mounted) return;
    setState(() => submitting = true);
    await widget.controller.write('orders/${widget.id}/status', {'expectedStatus': current['status'], 'status': status});
@@ -73,16 +74,16 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
    if (items.isEmpty) { setState(() => error = 'لا توجد شركة مفعلة تغطي عنوان هذا الطلب. راجع ربط الشركات والعنوان.'); return; }
    final selected = await showModalBottomSheet<Map<String, dynamic>>(context: context, useSafeArea: true, isScrollControlled: true,
     builder: (context) => FractionallySizedBox(heightFactor: .7, child: ListView(padding: const EdgeInsets.all(20), children: [
-     Text('اختيار شركة الشحن', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12),
-     const Text('هذه تكلفة شركة الشحن على المتجر. مبلغ العميل يبقى حسب الطلب المتفق عليه.'), const SizedBox(height: 12),
-     for (final raw in items) Card(child: ListTile(title: Text(raw['carrier'] as String), subtitle: Text('${raw['fee']} ${raw['currency']}'),
+     BText('اختيار شركة الشحن', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12),
+     const BText('هذه تكلفة شركة الشحن على المتجر. مبلغ العميل يبقى حسب الطلب المتفق عليه.'), const SizedBox(height: 12),
+     for (final raw in items) Card(child: ListTile(title: Text(raw['carrier'] as String), subtitle: BText('${raw['fee']} ${raw['currency']}'),
       trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.pop(context, Map<String, dynamic>.from(raw as Map)))),
     ])));
    if (selected == null || !mounted) return;
    final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-    title: const Text('إصدار شحنة لدى الشركة؟'), content: Text('${selected['carrier']}\nتكلفة الشحن: ${selected['fee']} ${selected['currency']}'),
-    actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
-     FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('إصدار الشحنة'))]));
+    title: const BText('إصدار شحنة لدى الشركة؟'), content: BText('${selected['carrier']}\nتكلفة الشحن: ${selected['fee']} ${selected['currency']}'),
+    actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const BText('رجوع')),
+     FilledButton(onPressed: () => Navigator.pop(context, true), child: const BText('إصدار الشحنة'))]));
    if (confirm != true || !mounted) return;
    setState(() => submitting = true);
    await widget.controller.write('orders/${widget.id}/shipment', {'quoteId': selected['quoteId']});
@@ -107,28 +108,28 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
   if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
   final current = snapshot.data!, shipment = current['shipment'] as Map?;
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-   Row(children: [Expanded(child: Text('التجهيز والشحن', style: Theme.of(context).textTheme.titleLarge)), IconButton(tooltip: 'تحديث الشحن والحالات', onPressed: busy ? null : reload, icon: const Icon(Icons.refresh))]),
-   Text(orderStatusLabel(current['status'] as String? ?? 'NEW')),
-   if (current['paymentMethod'] != null) Text('الدفع: ${current['paymentMethod'] == 'CASH' ? 'عند الاستلام' : current['paymentStatus'] == 'COMPLETED' ? 'مؤكد' : 'بانتظار التأكيد'}'),
-   if ((current['customerCity'] as String? ?? '').isNotEmpty) Text('${current['customerCity']} · ${current['customerDistrict'] ?? ''}'),
-   if ((current['customerShortAddress'] as String? ?? '').isNotEmpty) Text('العنوان المختصر: ${current['customerShortAddress']}'),
+   Row(children: [Expanded(child: BText('التجهيز والشحن', style: Theme.of(context).textTheme.titleLarge)), IconButton(tooltip: bt(context, 'تحديث الشحن والحالات'), onPressed: busy ? null : reload, icon: const Icon(Icons.refresh))]),
+   BText(orderStatusLabel(current['status'] as String? ?? 'NEW')),
+   if (current['paymentMethod'] != null) BText('الدفع: ${current['paymentMethod'] == 'CASH' ? 'عند الاستلام' : current['paymentStatus'] == 'COMPLETED' ? 'مؤكد' : 'بانتظار التأكيد'}'),
+   if ((current['customerCity'] as String? ?? '').isNotEmpty) BText('${current['customerCity']} · ${current['customerDistrict'] ?? ''}'),
+   if ((current['customerShortAddress'] as String? ?? '').isNotEmpty) BText('العنوان المختصر: ${current['customerShortAddress']}'),
    const SizedBox(height: 12),
    for (final status in current['actions'] as List? ?? []) Padding(padding: const EdgeInsets.only(bottom: 10), child:
     OutlinedButton(onPressed: busy ? null : () => change(current, status as String), child: Text(actionLabel(status as String)))),
-   if (current['canChooseCarrier'] == true) FilledButton.icon(onPressed: busy ? null : carriers, icon: const Icon(Icons.local_shipping_outlined), label: const Text('اختيار شركة الشحن')),
+   if (current['canChooseCarrier'] == true) FilledButton.icon(onPressed: busy ? null : carriers, icon: const Icon(Icons.local_shipping_outlined), label: const BText('اختيار شركة الشحن')),
    if (shipment != null) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Text(shipment['carrier'] as String), const SizedBox(height: 8), Text(shipmentLabel(shipment['status'] as String)),
+    Text(shipment['carrier'] as String), const SizedBox(height: 8), BText(shipmentLabel(shipment['status'] as String)),
     const SizedBox(height: 8), Semantics(label: 'رقم الشحنة ${shipment['trackingCode']}', child: ExcludeSemantics(child:
      SelectableText('${shipment['trackingCode']}', textDirection: TextDirection.ltr, textAlign: TextAlign.right))),
-    if (shipment['canPrint'] == true) OutlinedButton.icon(onPressed: busy ? null : printWaybill, icon: const Icon(Icons.print_outlined), label: const Text('طباعة بوليصة الشركة')),
+    if (shipment['canPrint'] == true) OutlinedButton.icon(onPressed: busy ? null : printWaybill, icon: const Icon(Icons.print_outlined), label: const BText('طباعة بوليصة الشركة')),
     for (final event in shipment['events'] as List? ?? []) ListTile(dense: true, contentPadding: EdgeInsets.zero,
-     title: Text(shipmentLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['occurredAt']))),
+     title: BText(shipmentLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['occurredAt']))),
    ]))),
    if (submitting) const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
-   if (error != null) Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-   const SizedBox(height: 16), const Text('سجل حالات الطلب'),
+   if (error != null) Semantics(liveRegion: true, child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+   const SizedBox(height: 16), const BText('سجل حالات الطلب'),
    for (final event in current['history'] as List? ?? []) ListTile(dense: true, contentPadding: EdgeInsets.zero,
-    title: Text(orderStatusLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['createdAt']))),
+    title: BText(orderStatusLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['createdAt']))),
   ]);
  }));
 }

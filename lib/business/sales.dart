@@ -1,3 +1,4 @@
+import 'strings.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,16 +46,16 @@ class _BusinessSalesState extends State<BusinessSales> {
     if (snapshot.hasError) return Padding(padding: const EdgeInsets.all(20), child: ErrorPanel(message: snapshot.error.toString(), retry: reload));
     if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
     return RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.all(20), physics: const AlwaysScrollableScrollPhysics(), children: [
-      Text('المبيعات الخاصة', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 12),
+      BText('المبيعات الخاصة', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 12),
       if (snapshot.data!['canCreate'] == true && snapshot.data!['enabled'] == true)
-        FilledButton.icon(onPressed: () => open(), icon: const Icon(Icons.add), label: const Text('تجهيز عرض جديد')),
+        FilledButton.icon(onPressed: () => open(), icon: const Icon(Icons.add), label: const BText('تجهيز عرض جديد')),
       const SizedBox(height: 16), TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: (_) => reload(),
-        decoration: InputDecoration(labelText: 'ابحث باسم العميل أو الجوال', suffixIcon: IconButton(tooltip: 'بحث', onPressed: reload, icon: const Icon(Icons.search)))),
-      const SizedBox(height: 12), if (items.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('جهّز أول عرض للعميل بالسعر المتفق عليه.')),
+        decoration: InputDecoration(labelText: bt(context, 'ابحث باسم العميل أو الجوال'), suffixIcon: IconButton(tooltip: bt(context, 'بحث'), onPressed: reload, icon: const Icon(Icons.search)))),
+      const SizedBox(height: 12), if (items.isEmpty) const Padding(padding: EdgeInsets.all(24), child: BText('جهّز أول عرض للعميل بالسعر المتفق عليه.')),
       for (final item in items) Card(child: ListTile(title: Text(item['customerName'] as String),
-        subtitle: Text('${salesState(item['state'] as String)}\n${item['total']} ${item['currency']}'), isThreeLine: true,
+        subtitle: BText('${salesState(item['state'] as String)}\n${item['total']} ${item['currency']}'), isThreeLine: true,
         trailing: const Icon(Icons.chevron_left), onTap: () => open(item['id'] as String))),
-      if (snapshot.data!['hasMore'] == true) OutlinedButton(onPressed: () => setState(() { page++; data = load(); }), child: const Text('عرض المزيد')),
+      if (snapshot.data!['hasMore'] == true) OutlinedButton(onPressed: () => setState(() { page++; data = load(); }), child: const BText('عرض المزيد')),
     ]));
   });
 }
@@ -78,8 +79,8 @@ class _BusinessSaleDetailState extends State<BusinessSaleDetail> {
     final approved = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: Text(decision == 'CANCEL' ? 'إلغاء العرض؟' : 'اعتماد السعر المتفق عليه؟'),
       content: Text(decision == 'CANCEL' ? 'سيتوقف رابط هذا العرض عن استقبال الطلبات.' : 'الإجمالي ${sale['total']} ${sale['currency']}'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const BText('رجوع')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const BText('تأكيد'))]));
     if (approved != true || !mounted) return;
     setState(() { busy = true; error = null; });
     try { await widget.controller.write('sales/${widget.id}/decision', {'version': sale['version'], 'decision': decision}); if (mounted) reload(); }
@@ -97,13 +98,13 @@ class _BusinessSaleDetailState extends State<BusinessSaleDetail> {
       if (current['link'] == null || current['message'] == null) { reload(); throw StateError('الرابط غير متاح حاليًا. حدّث العرض.'); }
       final text = current['message'] as String;
       try { await const MethodChannel('shop.wassla.business/share').invokeMethod<void>('shareText', {'text': text}); }
-      on MissingPluginException { await Clipboard.setData(ClipboardData(text: text)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ رسالة العميل والرابط'))); }
+      on MissingPluginException { await Clipboard.setData(ClipboardData(text: text)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: BText('تم نسخ رسالة العميل والرابط'))); }
       on PlatformException catch (e) { throw BusinessFailure(e.message ?? 'تعذرت المشاركة. حاول مجددًا.'); }
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('عرض العميل'), actions: [IconButton(tooltip: 'تحديث', onPressed: busy ? null : reload, icon: const Icon(Icons.refresh))]),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const BText('عرض العميل'), actions: [IconButton(tooltip: bt(context, 'تحديث'), onPressed: busy ? null : reload, icon: const Icon(Icons.refresh))]),
     body: SafeArea(child: FutureBuilder<Map<String, dynamic>>(future: data, builder: (context, snapshot) {
       if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: reload);
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -111,24 +112,24 @@ class _BusinessSaleDetailState extends State<BusinessSaleDetail> {
       return ListView(padding: const EdgeInsets.all(20), children: [
         Text(sale['customerName'] as String, style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 8),
         Text(sale['customerPhone'] as String, textDirection: TextDirection.ltr, textAlign: TextAlign.right), const SizedBox(height: 12),
-        Text(salesState(sale['state'] as String)), const SizedBox(height: 16),
-        for (final raw in sale['items'] as List) Card(child: ListTile(title: Text(raw['name'] as String), subtitle: Text('الكمية: ${raw['quantity']}'), trailing: Text('${raw['total']} ${sale['currency']}'))),
-        Text('التوصيل: ${sale['deliveryFee']} ${sale['currency']}'), const SizedBox(height: 12),
-        Text('الإجمالي: ${sale['total']} ${sale['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12),
-        Text(sale['paymentMethod'] == 'ONLINE' ? 'دفع إلكتروني' : 'الدفع عند الاستلام'),
-        Text(sale['deliveryMethod'] == 'PICKUP' ? 'استلام من المتجر' : 'توصيل للعميل'),
+        BText(salesState(sale['state'] as String)), const SizedBox(height: 16),
+        for (final raw in sale['items'] as List) Card(child: ListTile(title: Text(raw['name'] as String), subtitle: BText('الكمية: ${raw['quantity']}'), trailing: BText('${raw['total']} ${sale['currency']}'))),
+        BText('التوصيل: ${sale['deliveryFee']} ${sale['currency']}'), const SizedBox(height: 12),
+        BText('الإجمالي: ${sale['total']} ${sale['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12),
+        BText(sale['paymentMethod'] == 'ONLINE' ? 'دفع إلكتروني' : 'الدفع عند الاستلام'),
+        BText(sale['deliveryMethod'] == 'PICKUP' ? 'استلام من المتجر' : 'توصيل للعميل'),
         if (sale['link'] != null) ...[
-          const SizedBox(height: 20), const Text('يراجع العميل العرض ويكمل بياناته والدفع من الرابط.'),
-          const SizedBox(height: 12), FilledButton.icon(onPressed: busy ? null : () => share(sale), icon: const Icon(Icons.share_outlined), label: const Text('مشاركة رابط العميل')),
+          const SizedBox(height: 20), const BText('يراجع العميل العرض ويكمل بياناته والدفع من الرابط.'),
+          const SizedBox(height: 12), FilledButton.icon(onPressed: busy ? null : () => share(sale), icon: const Icon(Icons.share_outlined), label: const BText('مشاركة رابط العميل')),
           const SizedBox(height: 12), SelectableText(sale['link'] as String, textDirection: TextDirection.ltr),
         ],
         if (sale['canEdit'] == true) OutlinedButton.icon(onPressed: busy ? null : () async {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessSaleEditor(controller: widget.controller, existing: sale)));
           if (mounted) reload();
-        }, icon: const Icon(Icons.edit_outlined), label: const Text('تعديل السعر وطريقة الدفع')),
-        if (sale['canApprove'] == true) FilledButton(onPressed: busy ? null : () => decision(sale, 'APPROVE'), child: const Text('اعتماد العرض')),
-        if (sale['canCancel'] == true) TextButton(onPressed: busy ? null : () => decision(sale, 'CANCEL'), child: const Text('إلغاء العرض')),
-        if (error != null) Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        }, icon: const Icon(Icons.edit_outlined), label: const BText('تعديل السعر وطريقة الدفع')),
+        if (sale['canApprove'] == true) FilledButton(onPressed: busy ? null : () => decision(sale, 'APPROVE'), child: const BText('اعتماد العرض')),
+        if (sale['canCancel'] == true) TextButton(onPressed: busy ? null : () => decision(sale, 'CANCEL'), child: const BText('إلغاء العرض')),
+        if (error != null) Semantics(liveRegion: true, child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
       ]);
     })));
 }
@@ -174,7 +175,7 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
   }
   @override
   void dispose() { for (final c in [name, phone, fee, expiry, notes]) { c.dispose(); } for (final line in lines) { line.dispose(); } super.dispose(); }
-  String? money(String? text) { final n = double.tryParse(text ?? ''); return n == null || !n.isFinite || n < 0 || n > 999999 || (n * 100 - (n * 100).round()).abs() > 0.00001 ? 'أدخل مبلغًا صحيحًا بمنزلتين كحد أقصى' : null; }
+  String? money(String? text) { final n = double.tryParse(text ?? ''); return n == null || !n.isFinite || n < 0 || n > 999999 || (n * 100 - (n * 100).round()).abs() > 0.00001 ? bt(context, 'أدخل مبلغًا صحيحًا بمنزلتين كحد أقصى') : null; }
   String get total {
     var minor = 0;
     for (final line in lines) {
@@ -235,31 +236,31 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
     } finally { if (mounted) setState(() => busy = false); }
   }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.existing == null ? 'تجهيز عرض جديد' : 'تعديل العرض')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: BText(widget.existing == null ? 'تجهيز عرض جديد' : 'تعديل العرض')),
     body: SafeArea(child: FutureBuilder<Map<String, dynamic>>(future: options, builder: (context, snapshot) {
       if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: () => setState(() { options = loadOptions(); }));
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
       final config = snapshot.data!, disabled = busy || uncertain;
       return Form(key: form, child: ListView(padding: const EdgeInsets.all(20), children: [
-        Text('حد الخصم دون موافقة: ${config['discountLimit']}٪. المبلغ النهائي يتحقق منه الخادم.'), const SizedBox(height: 16),
-        if (config['gatewayReady'] != true) const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('الدفع الإلكتروني غير جاهز في هذا المتجر؛ لن يتمكن العميل من الدفع حتى تفعيله.')),
-        TextFormField(controller: name, enabled: !disabled, decoration: const InputDecoration(labelText: 'اسم العميل'), validator: (s) => (s?.trim().length ?? 0) < 2 || s!.length > 120 ? 'أدخل اسم العميل من 2 إلى 120 حرفًا' : null), const SizedBox(height: 16),
-        TextFormField(controller: phone, enabled: !disabled, textDirection: TextDirection.ltr, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'جوال العميل مع رمز الدولة'), validator: (s) => RegExp(r'^\+?[0-9]{9,15}$').hasMatch(s?.trim() ?? '') ? null : 'أدخل رقمًا صحيحًا مع رمز الدولة'), const SizedBox(height: 16),
+        BText('حد الخصم دون موافقة: ${config['discountLimit']}٪. المبلغ النهائي يتحقق منه الخادم.'), const SizedBox(height: 16),
+        if (config['gatewayReady'] != true) const Padding(padding: EdgeInsets.only(bottom: 16), child: BText('الدفع الإلكتروني غير جاهز في هذا المتجر؛ لن يتمكن العميل من الدفع حتى تفعيله.')),
+        TextFormField(controller: name, enabled: !disabled, decoration: InputDecoration(labelText: bt(context, 'اسم العميل')), validator: (s) => (s?.trim().length ?? 0) < 2 || s!.length > 120 ? bt(context, 'أدخل اسم العميل من 2 إلى 120 حرفًا') : null), const SizedBox(height: 16),
+        TextFormField(controller: phone, enabled: !disabled, textDirection: TextDirection.ltr, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: bt(context, 'جوال العميل مع رمز الدولة')), validator: (s) => RegExp(r'^\+?[0-9]{9,15}$').hasMatch(s?.trim() ?? '') ? null : 'أدخل رقمًا صحيحًا مع رمز الدولة'), const SizedBox(height: 16),
         for (final line in lines) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(line.name, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 12),
-          TextFormField(controller: line.quantity, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكمية'), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 10000 ? 'الكمية من 1 إلى 10000' : null; }), const SizedBox(height: 12),
-          TextFormField(controller: line.price, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'سعر الوحدة المتفق عليه (${config['currency']})'), validator: money),
-          TextButton.icon(onPressed: disabled ? null : () => setState(() { lines.remove(line); line.dispose(); }), icon: const Icon(Icons.delete_outline), label: const Text('حذف المنتج')),
+          TextFormField(controller: line.quantity, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'الكمية')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 10000 ? bt(context, 'الكمية من 1 إلى 10000') : null; }), const SizedBox(height: 12),
+          TextFormField(controller: line.price, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '${bt(context, 'سعر الوحدة المتفق عليه')} (${config['currency']})'), validator: money),
+          TextButton.icon(onPressed: disabled ? null : () => setState(() { lines.remove(line); line.dispose(); }), icon: const Icon(Icons.delete_outline), label: const BText('حذف المنتج')),
         ]))),
-        OutlinedButton.icon(onPressed: disabled || lines.length >= 100 ? null : addProduct, icon: const Icon(Icons.add), label: const Text('إضافة منتج')), const SizedBox(height: 16),
-        DropdownButtonFormField<String>(initialValue: payment, isExpanded: true, decoration: const InputDecoration(labelText: 'طريقة الدفع'), items: [const DropdownMenuItem(value: 'ONLINE', child: Text('دفع إلكتروني')), if (config['allowCod'] == true || payment == 'CASH') const DropdownMenuItem(value: 'CASH', child: Text('الدفع عند الاستلام'))], onChanged: disabled ? null : (v) => setState(() => payment = v!)), const SizedBox(height: 16),
-        DropdownButtonFormField<String>(initialValue: delivery, isExpanded: true, decoration: const InputDecoration(labelText: 'طريقة التسليم'), items: [const DropdownMenuItem(value: 'MERCHANT_DELIVERY', child: Text('توصيل للعميل')), if (config['allowPickup'] == true || delivery == 'PICKUP') const DropdownMenuItem(value: 'PICKUP', child: Text('استلام من المتجر'))], onChanged: disabled ? null : (v) => setState(() => delivery = v!)), const SizedBox(height: 16),
-        if (delivery != 'PICKUP') TextFormField(controller: fee, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'رسوم التوصيل (${config['currency']})'), validator: money), const SizedBox(height: 16),
-        TextFormField(controller: expiry, enabled: !disabled, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'صلاحية الرابط بالساعات'), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 720 ? 'من ساعة إلى 720 ساعة' : null; }), const SizedBox(height: 16),
-        TextFormField(controller: notes, enabled: !disabled, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'ملاحظات الطلب (اختياري)')), const SizedBox(height: 16),
-        Text('إجمالي العرض: $total ${config['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16),
-        if (error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
-        FilledButton(onPressed: busy ? null : submit, child: Text(busy ? 'جارٍ الحفظ…' : uncertain ? 'إعادة التحقق من نفس الطلب' : 'حفظ العرض ومراجعة الرابط')),
+        OutlinedButton.icon(onPressed: disabled || lines.length >= 100 ? null : addProduct, icon: const Icon(Icons.add), label: const BText('إضافة منتج')), const SizedBox(height: 16),
+        DropdownButtonFormField<String>(initialValue: payment, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'طريقة الدفع')), items: [const DropdownMenuItem(value: 'ONLINE', child: BText('دفع إلكتروني')), if (config['allowCod'] == true || payment == 'CASH') const DropdownMenuItem(value: 'CASH', child: BText('الدفع عند الاستلام'))], onChanged: disabled ? null : (v) => setState(() => payment = v!)), const SizedBox(height: 16),
+        DropdownButtonFormField<String>(initialValue: delivery, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'طريقة التسليم')), items: [const DropdownMenuItem(value: 'MERCHANT_DELIVERY', child: BText('توصيل للعميل')), if (config['allowPickup'] == true || delivery == 'PICKUP') const DropdownMenuItem(value: 'PICKUP', child: BText('استلام من المتجر'))], onChanged: disabled ? null : (v) => setState(() => delivery = v!)), const SizedBox(height: 16),
+        if (delivery != 'PICKUP') TextFormField(controller: fee, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '${bt(context, 'رسوم التوصيل')} (${config['currency']})'), validator: money), const SizedBox(height: 16),
+        TextFormField(controller: expiry, enabled: !disabled, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'صلاحية الرابط بالساعات')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 720 ? bt(context, 'من ساعة إلى 720 ساعة') : null; }), const SizedBox(height: 16),
+        TextFormField(controller: notes, enabled: !disabled, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: bt(context, 'ملاحظات الطلب (اختياري)'))), const SizedBox(height: 16),
+        BText('إجمالي العرض: $total ${config['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16),
+        if (error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
+        FilledButton(onPressed: busy ? null : submit, child: BText(busy ? 'جارٍ الحفظ…' : uncertain ? 'إعادة التحقق من نفس الطلب' : 'حفظ العرض ومراجعة الرابط')),
       ]));
     })));
 }
@@ -292,10 +293,10 @@ class _ProductPickerState extends State<_ProductPicker> {
   }
   @override
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.all(20), child: Column(children: [
-    TextField(controller: query, enabled: !busy, textInputAction: TextInputAction.search, onSubmitted: (_) => load(reset: true), decoration: InputDecoration(labelText: 'ابحث عن منتج', suffixIcon: IconButton(tooltip: 'بحث المنتجات', onPressed: busy ? null : () => load(reset: true), icon: const Icon(Icons.search)))), const SizedBox(height: 12),
-    Expanded(child: ListView(children: [for (final item in items) ListTile(title: Text(item['name'] as String), subtitle: Text('السعر الأساسي: ${item['price']}'), onTap: () => Navigator.pop(context, item)),
-      if (!busy && items.isEmpty && error == null) const Text('لا توجد منتجات مطابقة.'),
+    TextField(controller: query, enabled: !busy, textInputAction: TextInputAction.search, onSubmitted: (_) => load(reset: true), decoration: InputDecoration(labelText: bt(context, 'ابحث عن منتج'), suffixIcon: IconButton(tooltip: bt(context, 'بحث المنتجات'), onPressed: busy ? null : () => load(reset: true), icon: const Icon(Icons.search)))), const SizedBox(height: 12),
+    Expanded(child: ListView(children: [for (final item in items) ListTile(title: Text(item['name'] as String), subtitle: BText('السعر الأساسي: ${item['price']}'), onTap: () => Navigator.pop(context, item)),
+      if (!busy && items.isEmpty && error == null) const BText('لا توجد منتجات مطابقة.'),
       if (error != null) ErrorPanel(message: error!, retry: () => load(reset: page == 0)),
-      if (busy) const Center(child: CircularProgressIndicator()), if (more && !busy) TextButton(onPressed: load, child: const Text('عرض المزيد'))])),
+      if (busy) const Center(child: CircularProgressIndicator()), if (more && !busy) TextButton(onPressed: load, child: const BText('عرض المزيد'))])),
   ]));
 }

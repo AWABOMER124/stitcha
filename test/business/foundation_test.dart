@@ -12,6 +12,10 @@ const staff = WorkContext(id: 'merchant:two', name: 'الفرع الثاني', r
 const platform = WorkContext(id: 'platform', name: 'إدارة وصلة', role: 'PLATFORM_SUPPORT', kind: 'platform', permissions: ['platform:dashboard', 'platform:merchants:read']);
 class FakeRepository implements BusinessRepository {
   @override
+  Future<void> recoverPassword(String email) async {}
+  @override
+  Future<String> uploadImage(Uint8List bytes, WorkContext context) async => '/uploads/test.webp';
+  @override
   Future<Uint8List> download(String path, WorkContext context) async => Uint8List.fromList('%PDF-test-only'.codeUnits);
   @override
   Future<Map<String, dynamic>> post(String path, WorkContext context, Map<String, dynamic> body) async => {};
@@ -91,7 +95,7 @@ void main() {
  testWidgets('owner opens a full 20-digit order reference and logout removes the detail route', (tester) async {
    final c = BusinessController(FakeRepository()); await c.login('employee', 'correct'); c.choose(owner);
    await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle();
-   await tester.tap(find.byIcon(Icons.receipt_long_outlined)); await tester.pumpAndSettle();
+   await tester.tap(find.text('الطلبات').last); await tester.pumpAndSettle();
    await tester.tap(find.text('#12260293423119443488')); await tester.pumpAndSettle(); expect(find.text('تفاصيل الطلب'), findsOneWidget);
    expect(tester.widget<SelectableText>(find.widgetWithText(SelectableText, '+966500000001')).textDirection, TextDirection.ltr);
    expect(tester.widget<SelectableText>(find.widgetWithText(SelectableText, '#12260293423119443488')).textDirection, TextDirection.ltr);
@@ -99,6 +103,6 @@ void main() {
  });
  testWidgets('platform staff see merchants rather than merchant orders', (tester) async {
    final c = BusinessController(FakeRepository()); await c.login('employee', 'correct'); c.choose(platform);
-   await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle(); expect(find.text('التجار'), findsOneWidget); expect(find.byIcon(Icons.receipt_long_outlined), findsNothing); expect(tester.takeException(), isNull);
+   await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle(); expect(find.text('التجار'), findsOneWidget); expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('الطلبات')), findsNothing); expect(tester.takeException(), isNull);
  });
 }
