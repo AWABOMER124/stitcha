@@ -5,6 +5,8 @@ import 'controller.dart';
 import 'preferences.dart';
 import 'strings.dart';
 
+String businessAssetUrl(String value) => Uri.parse(const String.fromEnvironment('BUSINESS_API_BASE_URL', defaultValue: 'https://wassla-sd.shop/api/business/')).resolve(value).toString();
+
 class BusinessAppearance extends StatelessWidget {
   final bool compact;
   const BusinessAppearance({super.key, this.compact = false});
@@ -122,7 +124,8 @@ class _BusinessWorkspaceState extends State<BusinessWorkspace> {
     final name = stock ? (item['product'] as Map)['name'] : finance ? (item['description'] ?? item['reference'] ?? item['type'] ?? item['status']) : item['name'];
     final subtitle = stock ? '${bt(context, 'كمية متاحة')}: ${item['quantity']} · ${bt(context, 'محجوز')}: ${item['reservedQuantity']}' : widget.path == 'products' ? '${item['price']} · ${bt(context, item['isActive'] == true ? 'فعال' : 'غير نشط')}' : finance ? '${item['amount'] ?? item['netAmount']} ${item['currency']} · ${item['status'] ?? item['direction']}' : item['phone'] ?? item['description'] ?? '';
     final canEdit = editable && c.can(stock ? 'inventory:adjust' : '${widget.path}:update') as bool;
-    return Card(child: ListTile(contentPadding: const EdgeInsets.all(16), leading: CircleAvatar(child: Icon(stock ? Icons.inventory_2_outlined : finance ? Icons.account_balance_wallet_outlined : widget.path == 'customers' ? Icons.person_outline : Icons.category_outlined)), title: Text('$name', maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: Text('$subtitle'), trailing: canEdit ? const Icon(Icons.edit_outlined) : null, onTap: canEdit ? () => edit(item) : null));
+    final photos = (stock ? (item['product'] as Map)['images'] : item['images']) as List? ?? [];
+    return Card(child: ListTile(contentPadding: const EdgeInsets.all(16), leading: photos.isNotEmpty ? ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(businessAssetUrl(photos.first as String), width: 52, height: 52, fit: BoxFit.cover, errorBuilder: (_, error, stack) => const SizedBox(width: 52, height: 52, child: Icon(Icons.image_outlined)))) : CircleAvatar(child: Icon(stock ? Icons.inventory_2_outlined : finance ? Icons.account_balance_wallet_outlined : widget.path == 'customers' ? Icons.person_outline : Icons.category_outlined)), title: Text('$name', maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: Text('$subtitle'), trailing: canEdit ? const Icon(Icons.edit_outlined) : null, onTap: canEdit ? () => edit(item) : null));
   }
 }
 
@@ -152,6 +155,7 @@ class _BusinessEditorState extends State<BusinessEditor> {
       loading = true;
       try { final r = await widget.controller.read('categories'); categories = (r['items'] as List).map((v) => Map<String,dynamic>.from(v as Map)).toList(); }
       catch (e) { error = e.toString(); }
+      if (!mounted) return;
       images.addAll((values['images'] as List? ?? []).cast<String>());
     }
     for (final entry in definitions.entries) { fields[entry.key] = TextEditingController(text: '${values[entry.key] ?? ''}'); }
@@ -174,6 +178,15 @@ class _BusinessEditorState extends State<BusinessEditor> {
     _ => {},
   };
   bool number(String key) => const ['price','compareAtPrice','quantity','minimumOrderAmount'].contains(key);
+  Future<void> addCategory() async {
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => BusinessEditor(controller: widget.controller, path: 'categories')));
+    if (saved != true || !mounted) return;
+    try {
+      final result = await widget.controller.read('categories');
+      if (!mounted) return;
+      setState(() { categories = (result['items'] as List).map((v) => Map<String,dynamic>.from(v as Map)).toList(); if (categories.length == 1) values['categoryId'] = categories.first['id']; });
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+  }
   Future<void> pickImage() async {
     if (saving || images.length >= 10) return;
     setState(() { saving = true; error = null; });
@@ -214,8 +227,9 @@ class _BusinessEditorState extends State<BusinessEditor> {
         return null;
       })),
     if (widget.path == 'products') ...[
+      if (categories.isEmpty) ...[const BText('أضف تصنيفًا أولًا لتنظيم منتجاتك.'), if (widget.controller.context!.can('categories:create')) TextButton.icon(onPressed: saving ? null : addCategory, icon: const Icon(Icons.add), label: const BText('إضافة تصنيف'))],
       DropdownButtonFormField<String>(initialValue: categories.any((v) => v['id'] == values['categoryId']) ? values['categoryId'] as String? : null, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'التصنيف')), items: categories.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text(c['name'] as String, overflow: TextOverflow.ellipsis))).toList(), onChanged: saving ? null : (v) => setState(() => values['categoryId'] = v), validator: (v) => v == null ? bt(context, 'اختر تصنيفًا') : null),
-      const SizedBox(height: 16), Wrap(spacing: 8, children: [for (final image in images) InputChip(label: const BText('صورة المنتج'), onDeleted: saving ? null : () => setState(() => images.remove(image)))]),
+      const SizedBox(height: 16), Wrap(spacing: 12, runSpacing: 12, children: [for (final image in images) SizedBox(width: 112, height: 128, child: Stack(children: [ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(businessAssetUrl(image), width: 112, height: 112, fit: BoxFit.cover, errorBuilder: (_, error, stack) => const SizedBox(width: 112, height: 112, child: Icon(Icons.image_outlined)))), Positioned(top: 0, right: 0, child: IconButton.filledTonal(tooltip: bt(context, 'إزالة الصورة'), onPressed: saving ? null : () => setState(() => images.remove(image)), icon: const Icon(Icons.close, size: 18)))]))]),
       OutlinedButton.icon(onPressed: saving || images.length >= 10 ? null : pickImage, icon: const Icon(Icons.add_photo_alternate_outlined), label: const BText('اختيار صورة')),
     ],
     for (final entry in booleans.entries) SwitchListTile(contentPadding: EdgeInsets.zero, title: BText(entry.value), value: values[entry.key] == true, onChanged: saving ? null : (v) => setState(() => values[entry.key] = v)),

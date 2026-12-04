@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import prisma from '@/lib/db/prisma';
 import { workspaceRead, workspaceWrite, workspaceMerchant } from './workspace';
 import type { BusinessContext } from './session';
+vi.mock('@/lib/public-origin', () => ({ getPublicOrigin: async () => 'https://example.test' }));
 if (!process.env.DATABASE_URL?.includes('/wasla_comms_test')) throw new Error('Isolated database required');
 const suffix = randomUUID();
 let owner: BusinessContext, foreign: BusinessContext, staff: BusinessContext, branch: BusinessContext, userId: string, categoryId: string, productId: string;

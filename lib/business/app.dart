@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,6 +12,7 @@ import 'strings.dart';
 import 'workspace.dart';
 
 const businessGreen = Color(0xff08ad94);
+String businessMoney(Object? value, Object? currency) => '${NumberFormat('#,##0.##', 'en').format(num.tryParse('$value') ?? 0)} $currency';
 Future<void> openBusinessLink(BuildContext context, String url) async {
   try { await const MethodChannel('shop.wassla.business/share').invokeMethod<void>('openLink', {'url': url}); }
   on MissingPluginException {
@@ -179,7 +181,7 @@ class _BusinessOverviewState extends State<BusinessOverview> {
     return RefreshIndicator(onRefresh: reload, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(20), children: [
       Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff076a62), Color(0xff079e89)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(26)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Row(children: [Icon(Icons.auto_awesome_outlined, color: Colors.white70, size: 20), SizedBox(width: 8), BText('نظرة على متجرك', style: TextStyle(color: Colors.white70))]), const SizedBox(height: 16),
-        BText('${bt(context, 'مرحبًا')} ${widget.controller.profile!.name}', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: Colors.white)),
+        Text('${bt(context, 'مرحبًا')} ${widget.controller.profile!.name}', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: Colors.white)),
         const SizedBox(height: 6), Text(c.name, style: const TextStyle(color: Colors.white, fontSize: 16)),
       ])), const SizedBox(height: 24),
       const BText('ملخص العمل', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)), const SizedBox(height: 10),
@@ -229,6 +231,7 @@ class _BusinessListState extends State<BusinessList> {
   String? error;
   int page = 0, generation = 0;
   bool loading = false, hasMore = false;
+  String? status;
   @override
   void initState() { super.initState(); load(reset: true); }
   @override
@@ -238,7 +241,7 @@ class _BusinessListState extends State<BusinessList> {
     final ticket = ++generation, next = reset ? 1 : page + 1;
     setState(() { loading = true; error = null; if (reset) items.clear(); });
     try {
-      final result = await widget.controller.read(widget.merchants ? 'merchants' : 'orders', query: {'page': next, 'q': search.text.trim()});
+      final result = await widget.controller.read(widget.merchants ? 'merchants' : 'orders', query: {'page': next, 'q': search.text.trim(), if (!widget.merchants && status != null) 'status': status});
       if (!mounted || ticket != generation) return;
       setState(() { items.addAll((result['items'] as List).map((i) => Map<String, dynamic>.from(i as Map))); page = next; hasMore = result['hasMore'] == true; });
     } catch (e) { if (mounted && ticket == generation) setState(() => error = e.toString()); }
@@ -249,16 +252,23 @@ class _BusinessListState extends State<BusinessList> {
     Padding(padding: const EdgeInsets.all(16), child: TextField(controller: search, textInputAction: TextInputAction.search,
       decoration: InputDecoration(labelText: widget.merchants ? 'ابحث عن متجر' : 'ابحث برقم الطلب أو اسم العميل', prefixIcon: const Icon(Icons.search)),
       onChanged: (_) { timer?.cancel(); timer = Timer(const Duration(milliseconds: 400), () => load(reset: true)); }, onSubmitted: (_) => load(reset: true))),
+    if (!widget.merchants) Padding(padding: const EdgeInsets.only(bottom: 12), child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [
+      for (final value in const <String?>[null, 'NEW', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: BText(value == null ? 'الكل' : orderStatusLabel(value)), selected: status == value, onSelected: (_) { setState(() => status = value); load(reset: true); })),
+    ]))),
     Expanded(child: RefreshIndicator(onRefresh: () => load(reset: true), child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
       if (!loading && items.isEmpty && error == null) const Padding(padding: EdgeInsets.all(32), child: BText('لا توجد نتائج حاليًا.', textAlign: TextAlign.center)),
-      for (final item in items) Card(child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        title: BText(widget.merchants ? item['name'] as String : '#${item['orderNumber']}'),
-        subtitle: BText(widget.merchants ? (item['status'] == 'ACTIVE' ? 'فعال' : 'قيد المتابعة') : '${item['customerName'] ?? 'عميل'} · ${orderStatusLabel(item['status'] as String)}'),
-        trailing: widget.merchants ? null : BText('${item['total']} ${item['currency']}'),
+      for (final item in items) Card(child: InkWell(borderRadius: BorderRadius.circular(20),
         onTap: widget.merchants ? null : () async {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessOrderDetail(controller: widget.controller, id: item['id'] as String)));
           if (mounted) await load(reset: true);
-        })),
+        }, child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Icon(widget.merchants ? Icons.storefront_outlined : Icons.receipt_long_outlined, color: businessGreen), const SizedBox(width: 10), Expanded(child: Text(widget.merchants ? item['name'] as String : '#${item['orderNumber']}', textDirection: widget.merchants ? null : TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis))]),
+          const SizedBox(height: 12), if (!widget.merchants) Text(item['customerName'] as String? ?? bt(context, 'عميل')),
+          const SizedBox(height: 8), Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: businessGreen.withValues(alpha: .12), borderRadius: BorderRadius.circular(8)), child: BText(widget.merchants ? (item['status'] == 'ACTIVE' ? 'فعال' : 'قيد المتابعة') : orderStatusLabel(item['status'] as String))),
+            if (!widget.merchants) Text(businessMoney(item['total'], item['currency']), textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        ])))),
       if (error != null) Padding(padding: const EdgeInsets.all(16), child: ErrorPanel(message: error!, retry: () => load(reset: page == 0))),
       if (loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (hasMore && !loading) OutlinedButton(onPressed: load, child: const BText('عرض المزيد')),

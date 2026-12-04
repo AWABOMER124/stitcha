@@ -53,7 +53,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, home:BusinessEditor(controller:controller,path:'products')));await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0),'Native product');
     await tester.enterText(find.byType(TextFormField).at(2),'49.50');
-    await tester.testTextInput.hide(); await tester.pumpAndSettle(); await tester.scrollUntilVisible(find.byType(DropdownButtonFormField<String>), 200, scrollable: find.byType(Scrollable).first);await tester.tap(find.byType(DropdownButtonFormField<String>));await tester.pumpAndSettle();
+    tester.testTextInput.hide(); await tester.pumpAndSettle(); await tester.scrollUntilVisible(find.byType(DropdownButtonFormField<String>), 200, scrollable: find.byType(Scrollable).first);await tester.tap(find.byType(DropdownButtonFormField<String>));await tester.pumpAndSettle();
     await tester.tap(find.text('Synthetic category').last);await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('حفظ'), 200, scrollable: find.byType(Scrollable).first);await tester.tap(find.text('حفظ'));await tester.pumpAndSettle();
     expect(r.writes.single['price'],49.5);expect(r.writes.single['categoryId'],'category-one');expect(r.writes.single['path'],'products');
