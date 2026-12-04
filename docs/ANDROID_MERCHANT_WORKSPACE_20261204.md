@@ -27,6 +27,8 @@ Tests cover workspace isolation, normal product creation/update, product capacit
 
 The next release is 1.1.0 (2), package shop.wassla.business. Use the existing upload certificate 88b05c993d2d3d338182f621c6ffc6fe40c239d845a78d1af65697b2628a9ce2. Never rerun the first-upload key bootstrap. Preserve the encrypted signing backup and verify package, version, certificate and final compiled manifest before uploading.
 
+The internal build can now produce an explicitly unsigned owner-signing candidate. This step receives no signing secrets and asserts that the candidate has no signature block. Normal Play builds still require signing configuration. The candidate is not uploadable or a release: final signing takes place on the owner's host with the existing key, followed by JAR verification, certificate/package/version checks and comparison of all payload entries before and after signing. No new upload key is created or substituted, and no private key is transferred to the build runner.
+
 ## Typeface provenance
 
 Alexandria is bundled from the Google Fonts repository with its SIL Open Font License in assets/fonts/OFL-Alexandria.txt. It is loaded from the app bundle rather than fetched at runtime.

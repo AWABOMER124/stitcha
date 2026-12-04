@@ -108,7 +108,7 @@ class ContextPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const BText('اختر جهة العمل'), actions: [IconButton(tooltip: bt(context, 'تسجيل الخروج'), onPressed: controller.logout, icon: const Icon(Icons.logout))]),
     body: ListView(padding: const EdgeInsets.all(20), children: [
-      BText('مرحبًا ${controller.profile!.name}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 8), const BText('اختر المتجر أو إدارة وصلة للمتابعة.'), const SizedBox(height: 20),
+      Text('${bt(context, 'مرحبًا')} ${controller.profile!.name}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 8), const BText('اختر المتجر أو إدارة وصلة للمتابعة.'), const SizedBox(height: 20),
       for (final c in controller.profile!.contexts) Card(child: ListTile(contentPadding: const EdgeInsets.all(16), minVerticalPadding: 16,
         leading: Icon(c.platform ? Icons.admin_panel_settings_outlined : Icons.storefront), title: Text(c.name), subtitle: BText(c.platform ? 'فريق وصلة' : c.role == 'MERCHANT_OWNER' ? 'صاحب المتجر' : 'فريق المتجر'),
         trailing: const Icon(Icons.chevron_left), onTap: () => controller.choose(c))),
@@ -196,7 +196,7 @@ class _BusinessOverviewState extends State<BusinessOverview> {
           if (c.can('reports:view')) ActionChip(avatar: const Icon(Icons.account_balance_wallet_outlined), label: const BText('المالية'), onPressed: () => widget.onWorkspace?.call('finance', 'المالية')),
         ]),
         const SizedBox(height: 24), Row(children: [const Expanded(child: BText('آخر الطلبات', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))), TextButton(onPressed: widget.onOrders, child: const BText('عرض الكل'))]),
-        for (final item in snapshot.data!['recentOrders'] as List? ?? []) Card(child: ListTile(leading: const Icon(Icons.receipt_long_outlined), title: BText('#${item['orderNumber']}', textDirection: TextDirection.ltr), subtitle: BText('${item['customerName']} · ${orderStatusLabel(item['status'] as String)}'), trailing: BText('${item['total']} ${item['currency']}'), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessOrderDetail(controller: widget.controller, id: item['id'] as String))))),
+        for (final item in snapshot.data!['recentOrders'] as List? ?? []) Card(child: ListTile(leading: const Icon(Icons.receipt_long_outlined), title: BText('#${item['orderNumber']}', textDirection: TextDirection.ltr), subtitle: Text('${item['customerName']} · ${bt(context, orderStatusLabel(item['status'] as String))}'), trailing: BText('${item['total']} ${item['currency']}'), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessOrderDetail(controller: widget.controller, id: item['id'] as String))))),
       ],
     ]));
   });
@@ -304,7 +304,7 @@ class _BusinessOrderDetailState extends State<BusinessOrderDetail> {
         ]))),
         for (final item in items) Card(child: ListTile(title: Text(item['name'] as String), subtitle: BText('الكمية: ${item['quantity']}'), trailing: BText('${item['total']} ${order['currency']}'))),
         const SizedBox(height: 16), BText('الإجمالي: ${order['total']} ${order['currency']}', style: Theme.of(context).textTheme.titleLarge),
-        if ((order['notes'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 20), child: BText('ملاحظات الطلب: ${order['notes']}')),
+        if ((order['notes'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 20), child: Text('${bt(context, 'ملاحظات الطلب:')} ${order['notes']}')),
         OrderFulfillment(controller: widget.controller, id: widget.id, onStatusChanged: reload),
       ]);
     })));

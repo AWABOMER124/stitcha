@@ -10,6 +10,7 @@ on:
       - 'test/business/**'
       - 'pubspec.*'
       - '.github/workflows/android-business.yml'
+      - 'ops/android/**'
 permissions:
   contents: read
 concurrency:
@@ -45,4 +46,28 @@ jobs:
           name: wasla-business-internal-emulator
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 3
+          if-no-files-found: error
+      - name: Build unsigned release candidate for signing on the owner's host
+        env:
+          WASLA_BUSINESS_UNSIGNED_CANDIDATE: 'true'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          flutter build appbundle --release -t lib/main_business.dart --dart-define=WASLA_BUSINESS=true --dart-define=BUSINESS_API_BASE_URL=https://wassla-sd.shop/api/business/
+          mkdir -p build/owner-signing
+          cp build/app/outputs/bundle/release/app-release.aab build/owner-signing/unsigned-candidate.aab
+          python3 ops/android/audit_native_bundle.py build/owner-signing/unsigned-candidate.aab > build/owner-signing/native-audit.json
+          python3 ops/android/audit_bundle_manifest.py build/owner-signing/unsigned-candidate.aab > build/owner-signing/manifest-audit.json
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re
+          root=pathlib.Path('build/owner-signing')
+          audit=json.loads((root/'native-audit.json').read_text())
+          assert audit['signatureBlockPresent'] is False, 'An unsigned candidate must have no signing certificate'
+          version=re.search(r'^version:\s*([^\s]+)',pathlib.Path('pubspec.yaml').read_text(),re.M).group(1)
+          (root/'candidate-info.json').write_text(json.dumps({'commit':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],'package':'shop.wassla.business','version':version,'unsigned':True,'aabSha256':hashlib.sha256((root/'unsigned-candidate.aab').read_bytes()).hexdigest()}))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wasla-business-unsigned-owner-signing-candidate
+          path: build/owner-signing/
+          retention-days: 14
           if-no-files-found: error

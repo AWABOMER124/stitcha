@@ -112,9 +112,9 @@ class _BusinessWorkspaceState extends State<BusinessWorkspace> {
         if (const ['settings','storefront'].contains(widget.path) && summary != null) ...[
           Card(child: ListTile(title: Text(summary!['name'] as String), subtitle: BText(widget.path == 'storefront' ? 'تخصيص المتجر' : 'إعدادات المتجر'), trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: c.can('settings:update') ? () => edit(summary) : null))),
           if (widget.path == 'storefront') ...[
-            Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [Icon(Icons.storefront, size: 56, color: Color(int.parse((summary!['primaryColor'] as String).replaceFirst('#','ff'), radix: 16))), const SizedBox(height: 12), BText(summary!['welcomeText'] as String), const SizedBox(height: 12), BText(summary!['isOpen'] == true ? 'المتجر مفتوح' : 'المتجر مغلق')]))),
+            Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [Icon(Icons.storefront, size: 56, color: Color(int.parse((summary!['primaryColor'] as String).replaceFirst('#','ff'), radix: 16))), const SizedBox(height: 12), Text(summary!['welcomeText'] as String), const SizedBox(height: 12), BText(summary!['isOpen'] == true ? 'المتجر مفتوح' : 'المتجر مغلق')]))),
             OutlinedButton.icon(onPressed: () => openBusinessLink(context, summary!['storeUrl'] as String), icon: const Icon(Icons.open_in_new), label: const BText('معاينة المتجر')),
-          ] else ...[for (final key in ['description','phone','address']) if ((summary![key] as String).isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: BText(summary![key] as String)))],
+          ] else ...[for (final key in ['description','phone','address']) if ((summary![key] as String).isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(summary![key] as String)))],
         ],
         for (final item in items) _row(c, item),
         if (!busy && error == null && items.isEmpty && !const ['settings','storefront','finance'].contains(widget.path)) const Padding(padding: EdgeInsets.all(40), child: BText('لا توجد نتائج حاليًا.', textAlign: TextAlign.center)),
