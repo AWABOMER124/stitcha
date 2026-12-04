@@ -95,7 +95,7 @@ void main() {
  testWidgets('owner opens a full 20-digit order reference and logout removes the detail route', (tester) async {
    final c = BusinessController(FakeRepository()); await c.login('employee', 'correct'); c.choose(owner);
    await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle();
-   await tester.tap(find.byIcon(Icons.receipt_long_outlined)); await tester.pumpAndSettle();
+   await tester.tap(find.text('الطلبات').last); await tester.pumpAndSettle();
    await tester.tap(find.text('#12260293423119443488')); await tester.pumpAndSettle(); expect(find.text('تفاصيل الطلب'), findsOneWidget);
    expect(tester.widget<SelectableText>(find.widgetWithText(SelectableText, '+966500000001')).textDirection, TextDirection.ltr);
    expect(tester.widget<SelectableText>(find.widgetWithText(SelectableText, '#12260293423119443488')).textDirection, TextDirection.ltr);

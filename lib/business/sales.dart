@@ -116,8 +116,8 @@ class _BusinessSaleDetailState extends State<BusinessSaleDetail> {
         for (final raw in sale['items'] as List) Card(child: ListTile(title: Text(raw['name'] as String), subtitle: BText('الكمية: ${raw['quantity']}'), trailing: BText('${raw['total']} ${sale['currency']}'))),
         BText('التوصيل: ${sale['deliveryFee']} ${sale['currency']}'), const SizedBox(height: 12),
         BText('الإجمالي: ${sale['total']} ${sale['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12),
-        Text(sale['paymentMethod'] == 'ONLINE' ? 'دفع إلكتروني' : 'الدفع عند الاستلام'),
-        Text(sale['deliveryMethod'] == 'PICKUP' ? 'استلام من المتجر' : 'توصيل للعميل'),
+        BText(sale['paymentMethod'] == 'ONLINE' ? 'دفع إلكتروني' : 'الدفع عند الاستلام'),
+        BText(sale['deliveryMethod'] == 'PICKUP' ? 'استلام من المتجر' : 'توصيل للعميل'),
         if (sale['link'] != null) ...[
           const SizedBox(height: 20), const BText('يراجع العميل العرض ويكمل بياناته والدفع من الرابط.'),
           const SizedBox(height: 12), FilledButton.icon(onPressed: busy ? null : () => share(sale), icon: const Icon(Icons.share_outlined), label: const BText('مشاركة رابط العميل')),
@@ -129,7 +129,7 @@ class _BusinessSaleDetailState extends State<BusinessSaleDetail> {
         }, icon: const Icon(Icons.edit_outlined), label: const BText('تعديل السعر وطريقة الدفع')),
         if (sale['canApprove'] == true) FilledButton(onPressed: busy ? null : () => decision(sale, 'APPROVE'), child: const BText('اعتماد العرض')),
         if (sale['canCancel'] == true) TextButton(onPressed: busy ? null : () => decision(sale, 'CANCEL'), child: const BText('إلغاء العرض')),
-        if (error != null) Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        if (error != null) Semantics(liveRegion: true, child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
       ]);
     })));
 }
@@ -236,7 +236,7 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
     } finally { if (mounted) setState(() => busy = false); }
   }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.existing == null ? 'تجهيز عرض جديد' : 'تعديل العرض')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: BText(widget.existing == null ? 'تجهيز عرض جديد' : 'تعديل العرض')),
     body: SafeArea(child: FutureBuilder<Map<String, dynamic>>(future: options, builder: (context, snapshot) {
       if (snapshot.hasError) return ErrorPanel(message: snapshot.error.toString(), retry: () => setState(() { options = loadOptions(); }));
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -249,18 +249,18 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
         for (final line in lines) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(line.name, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 12),
           TextFormField(controller: line.quantity, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'الكمية')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 10000 ? 'الكمية من 1 إلى 10000' : null; }), const SizedBox(height: 12),
-          TextFormField(controller: line.price, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: bt(context, 'سعر الوحدة المتفق عليه (${config[')currency']})'), validator: money),
+          TextFormField(controller: line.price, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '${bt(context, 'سعر الوحدة المتفق عليه')} (${config['currency']})'), validator: money),
           TextButton.icon(onPressed: disabled ? null : () => setState(() { lines.remove(line); line.dispose(); }), icon: const Icon(Icons.delete_outline), label: const BText('حذف المنتج')),
         ]))),
         OutlinedButton.icon(onPressed: disabled || lines.length >= 100 ? null : addProduct, icon: const Icon(Icons.add), label: const BText('إضافة منتج')), const SizedBox(height: 16),
         DropdownButtonFormField<String>(initialValue: payment, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'طريقة الدفع')), items: [const DropdownMenuItem(value: 'ONLINE', child: BText('دفع إلكتروني')), if (config['allowCod'] == true || payment == 'CASH') const DropdownMenuItem(value: 'CASH', child: BText('الدفع عند الاستلام'))], onChanged: disabled ? null : (v) => setState(() => payment = v!)), const SizedBox(height: 16),
         DropdownButtonFormField<String>(initialValue: delivery, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'طريقة التسليم')), items: [const DropdownMenuItem(value: 'MERCHANT_DELIVERY', child: BText('توصيل للعميل')), if (config['allowPickup'] == true || delivery == 'PICKUP') const DropdownMenuItem(value: 'PICKUP', child: BText('استلام من المتجر'))], onChanged: disabled ? null : (v) => setState(() => delivery = v!)), const SizedBox(height: 16),
-        if (delivery != 'PICKUP') TextFormField(controller: fee, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: bt(context, 'رسوم التوصيل (${config[')currency']})'), validator: money), const SizedBox(height: 16),
+        if (delivery != 'PICKUP') TextFormField(controller: fee, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '${bt(context, 'رسوم التوصيل')} (${config['currency']})'), validator: money), const SizedBox(height: 16),
         TextFormField(controller: expiry, enabled: !disabled, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'صلاحية الرابط بالساعات')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 720 ? 'من ساعة إلى 720 ساعة' : null; }), const SizedBox(height: 16),
         TextFormField(controller: notes, enabled: !disabled, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: bt(context, 'ملاحظات الطلب (اختياري)'))), const SizedBox(height: 16),
         BText('إجمالي العرض: $total ${config['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16),
-        if (error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
-        FilledButton(onPressed: busy ? null : submit, child: Text(busy ? 'جارٍ الحفظ…' : uncertain ? 'إعادة التحقق من نفس الطلب' : 'حفظ العرض ومراجعة الرابط')),
+        if (error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
+        FilledButton(onPressed: busy ? null : submit, child: BText(busy ? 'جارٍ الحفظ…' : uncertain ? 'إعادة التحقق من نفس الطلب' : 'حفظ العرض ومراجعة الرابط')),
       ]));
     })));
 }

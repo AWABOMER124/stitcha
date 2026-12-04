@@ -68,6 +68,7 @@ class ErrorPanel extends StatelessWidget {
   Widget build(BuildContext context) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
     Icon(message.contains('باقة') ? Icons.workspace_premium_outlined : Icons.info_outline_rounded, size: 40), const SizedBox(height: 12),
     BText(message, textAlign: TextAlign.center), const SizedBox(height: 16),
+    if (message.contains('باقة')) Padding(padding: const EdgeInsets.only(bottom: 12), child: FilledButton(onPressed: () => openBusinessLink(context, 'https://wassla-sd.shop/dashboard/subscription'), child: const BText('راجع باقتك'))),
     OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh), label: const BText('إعادة المحاولة'))]));
 }
 class BusinessLogin extends StatefulWidget {
@@ -87,9 +88,9 @@ class _BusinessLoginState extends State<BusinessLogin> {
     const Icon(Icons.storefront_rounded, size: 64, color: businessGreen), const SizedBox(height: 20),
     BText('وصلة للأعمال', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
     const SizedBox(height: 8), const BText('أدر متجرك وتابع عملك من مكان واحد', textAlign: TextAlign.center), const SizedBox(height: 32),
-    TextFormField(controller: identifier, enabled: !widget.controller.busy, autofillHints: const [AutofillHints.username], textInputAction: TextInputAction.next,
+    TextFormField(controller: identifier, enabled: !widget.controller.busy, autocorrect: false, textDirection: TextDirection.ltr, autofillHints: const [AutofillHints.username], textInputAction: TextInputAction.next,
       decoration: InputDecoration(labelText: bt(context, 'البريد الإلكتروني أو رقم الجوال')), validator: (s) => s == null || s.trim().isEmpty ? 'أدخل بيانات حسابك' : null), const SizedBox(height: 16),
-    TextFormField(controller: password, enabled: !widget.controller.busy, obscureText: hidden, autofillHints: const [AutofillHints.password], textInputAction: TextInputAction.done, onFieldSubmitted: (_) => submit(),
+    TextFormField(controller: password, enabled: !widget.controller.busy, autocorrect: false, enableSuggestions: false, obscureText: hidden, textDirection: TextDirection.ltr, autofillHints: const [AutofillHints.password], textInputAction: TextInputAction.done, onFieldSubmitted: (_) => submit(),
       decoration: InputDecoration(labelText: bt(context, 'كلمة المرور'), suffixIcon: IconButton(tooltip: hidden ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور', onPressed: () => setState(() => hidden = !hidden), icon: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined))),
       validator: (s) => s == null || s.isEmpty ? 'أدخل كلمة المرور' : null), const SizedBox(height: 16),
     if (widget.controller.error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(widget.controller.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
@@ -107,7 +108,7 @@ class ContextPicker extends StatelessWidget {
     body: ListView(padding: const EdgeInsets.all(20), children: [
       BText('مرحبًا ${controller.profile!.name}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 8), const BText('اختر المتجر أو إدارة وصلة للمتابعة.'), const SizedBox(height: 20),
       for (final c in controller.profile!.contexts) Card(child: ListTile(contentPadding: const EdgeInsets.all(16), minVerticalPadding: 16,
-        leading: Icon(c.platform ? Icons.admin_panel_settings_outlined : Icons.storefront), title: Text(c.name), subtitle: Text(c.platform ? 'فريق وصلة' : c.role == 'MERCHANT_OWNER' ? 'صاحب المتجر' : 'فريق المتجر'),
+        leading: Icon(c.platform ? Icons.admin_panel_settings_outlined : Icons.storefront), title: Text(c.name), subtitle: BText(c.platform ? 'فريق وصلة' : c.role == 'MERCHANT_OWNER' ? 'صاحب المتجر' : 'فريق المتجر'),
         trailing: const Icon(Icons.chevron_left), onTap: () => controller.choose(c))),
     ]));
 }
@@ -126,7 +127,7 @@ class _BusinessShellState extends State<BusinessShell> {
     final c = widget.controller.context!, listAllowed = c.can(c.platform ? 'platform:merchants:read' : 'orders:read');
     final pages = <Widget>[BusinessOverview(controller: widget.controller, onOrders: () => setState(() => index = 1), onWorkspace: workspace, onSales: sales),
       if (listAllowed) BusinessList(controller: widget.controller, merchants: c.platform),
-      if (!c.platform && c.can('products:read')) BusinessWorkspace(controller: widget.controller, path: 'products', title: 'المنتجات'),
+      if (!c.platform && c.can('products:read')) BusinessWorkspace(controller: widget.controller, path: 'products', title: 'المنتجات', embedded: true),
       BusinessAccount(controller: widget.controller)];
     final destinations = <NavigationDestination>[
       NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: bt(context, 'الرئيسية')),
@@ -177,7 +178,7 @@ class _BusinessOverviewState extends State<BusinessOverview> {
     final cards = snapshot.data!['cards'] as List, c = widget.controller.context!;
     return RefreshIndicator(onRefresh: reload, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(20), children: [
       Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff076a62), Color(0xff079e89)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(26)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [const Icon(Icons.auto_awesome_outlined, color: Colors.white70, size: 20), const SizedBox(width: 8), BText('نظرة على متجرك', style: const TextStyle(color: Colors.white70))]), const SizedBox(height: 16),
+        const Row(children: [Icon(Icons.auto_awesome_outlined, color: Colors.white70, size: 20), SizedBox(width: 8), BText('نظرة على متجرك', style: TextStyle(color: Colors.white70))]), const SizedBox(height: 16),
         BText('${bt(context, 'مرحبًا')} ${widget.controller.profile!.name}', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: Colors.white)),
         const SizedBox(height: 6), Text(c.name, style: const TextStyle(color: Colors.white, fontSize: 16)),
       ])), const SizedBox(height: 24),
@@ -251,8 +252,8 @@ class _BusinessListState extends State<BusinessList> {
     Expanded(child: RefreshIndicator(onRefresh: () => load(reset: true), child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
       if (!loading && items.isEmpty && error == null) const Padding(padding: EdgeInsets.all(32), child: BText('لا توجد نتائج حاليًا.', textAlign: TextAlign.center)),
       for (final item in items) Card(child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        title: Text(widget.merchants ? item['name'] as String : '#${item['orderNumber']}'),
-        subtitle: Text(widget.merchants ? (item['status'] == 'ACTIVE' ? 'فعال' : 'قيد المتابعة') : '${item['customerName'] ?? 'عميل'} · ${orderStatusLabel(item['status'] as String)}'),
+        title: BText(widget.merchants ? item['name'] as String : '#${item['orderNumber']}'),
+        subtitle: BText(widget.merchants ? (item['status'] == 'ACTIVE' ? 'فعال' : 'قيد المتابعة') : '${item['customerName'] ?? 'عميل'} · ${orderStatusLabel(item['status'] as String)}'),
         trailing: widget.merchants ? null : BText('${item['total']} ${item['currency']}'),
         onTap: widget.merchants ? null : () async {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessOrderDetail(controller: widget.controller, id: item['id'] as String)));

@@ -25,7 +25,7 @@ void main() {
  testWidgets('order action needs confirmation and sends the displayed expected status', (tester) async {
   final repository = FulfillmentRepository(), controller = BusinessController(FulfillmentRepository());
   final c = BusinessController(repository); await c.login('employee', 'correct'); c.choose(owner);
-  await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderFulfillment(controller: c, id: 'order-one')))));
+  await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), home: Scaffold(body: SingleChildScrollView(child: OrderFulfillment(controller: c, id: 'order-one')))));
   await tester.pumpAndSettle(); await tester.tap(find.text('قبول الطلب')); await tester.pumpAndSettle();
   expect(repository.writes, isEmpty); await tester.tap(find.text('تأكيد')); await tester.pumpAndSettle();
   expect(repository.writes.single, {'expectedStatus': 'NEW', 'status': 'ACCEPTED'}); expect(find.text('بدء التجهيز'), findsOneWidget);
@@ -40,7 +40,7 @@ void main() {
    expect(call.method, 'printPdf'); received = (call.arguments as Map)['bytes'] as Uint8List; return null;
   });
   addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
-  await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderFulfillment(controller: controller, id: 'order-one')))));
+  await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), home: Scaffold(body: SingleChildScrollView(child: OrderFulfillment(controller: controller, id: 'order-one')))));
   await tester.pumpAndSettle(); expect(find.text('قبول الطلب'), findsNothing);
   await tester.tap(find.text('طباعة بوليصة الشركة')); await tester.pumpAndSettle();
   expect(received, Uint8List.fromList('%PDF-test-only'.codeUnits)); expect(tester.takeException(), isNull);

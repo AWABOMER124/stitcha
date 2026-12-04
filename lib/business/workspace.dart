@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app.dart';
@@ -57,7 +56,8 @@ class _BusinessPasswordResetState extends State<BusinessPasswordReset> {
 class BusinessWorkspace extends StatefulWidget {
   final BusinessController controller;
   final String path, title;
-  const BusinessWorkspace({super.key, required this.controller, required this.path, required this.title});
+  final bool embedded;
+  const BusinessWorkspace({super.key, required this.controller, required this.path, required this.title, this.embedded = false});
   @override
   State<BusinessWorkspace> createState() => _BusinessWorkspaceState();
 }
@@ -91,9 +91,10 @@ class _BusinessWorkspaceState extends State<BusinessWorkspace> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller.context!, canCreate = const ['products','categories','customers'].contains(widget.path) && c.can('${widget.path}:create');
-    return Scaffold(appBar: AppBar(title: BText(widget.title), actions: [IconButton(tooltip: bt(context, 'إعادة المحاولة'), onPressed: () => load(true), icon: const Icon(Icons.refresh))]),
+    return Scaffold(appBar: widget.embedded ? null : AppBar(title: BText(widget.title), actions: [IconButton(tooltip: bt(context, 'إعادة المحاولة'), onPressed: () => load(true), icon: const Icon(Icons.refresh))]),
       floatingActionButton: canCreate ? FloatingActionButton.extended(onPressed: edit, icon: const Icon(Icons.add), label: BText({'products':'إضافة منتج','categories':'إضافة تصنيف','customers':'إضافة عميل'}[widget.path]!)) : null,
       body: SafeArea(child: RefreshIndicator(onRefresh: () => load(true), child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 12, 20, 100), children: [
+        if (widget.embedded) Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(widget.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold))),
         if (const ['products','customers','inventory'].contains(widget.path)) Padding(padding: const EdgeInsets.only(bottom: 16), child: TextField(controller: search, textInputAction: TextInputAction.search, decoration: InputDecoration(labelText: bt(context, widget.path == 'customers' ? 'ابحث في العملاء' : 'ابحث في المنتجات'), prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: () => load(true))), onSubmitted: (_) => load(true))),
         if (error != null) Padding(padding: const EdgeInsets.all(20), child: ErrorPanel(message: error!, retry: () => load(true))),
         if (widget.path == 'finance' && summary != null) ...[
@@ -104,7 +105,7 @@ class _BusinessWorkspaceState extends State<BusinessWorkspace> {
             Card(child: ListTile(title: BText(field.value), leading: const Icon(Icons.receipt_long_outlined), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessWorkspace(controller: widget.controller, path: field.key, title: field.value))))),
         ],
         if (const ['settings','storefront'].contains(widget.path) && summary != null) ...[
-          Card(child: ListTile(title: BText(summary!['name'] as String), subtitle: BText(widget.path == 'storefront' ? 'تخصيص المتجر' : 'إعدادات المتجر'), trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: c.can('settings:update') ? () => edit(summary) : null))),
+          Card(child: ListTile(title: Text(summary!['name'] as String), subtitle: BText(widget.path == 'storefront' ? 'تخصيص المتجر' : 'إعدادات المتجر'), trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: c.can('settings:update') ? () => edit(summary) : null))),
           if (widget.path == 'storefront') ...[
             Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [Icon(Icons.storefront, size: 56, color: Color(int.parse((summary!['primaryColor'] as String).replaceFirst('#','ff'), radix: 16))), const SizedBox(height: 12), BText(summary!['welcomeText'] as String), const SizedBox(height: 12), BText(summary!['isOpen'] == true ? 'المتجر مفتوح' : 'المتجر مغلق')]))),
             OutlinedButton.icon(onPressed: () => openBusinessLink(context, summary!['storeUrl'] as String), icon: const Icon(Icons.open_in_new), label: const BText('معاينة المتجر')),
@@ -121,7 +122,7 @@ class _BusinessWorkspaceState extends State<BusinessWorkspace> {
     final name = stock ? (item['product'] as Map)['name'] : finance ? (item['description'] ?? item['reference'] ?? item['type'] ?? item['status']) : item['name'];
     final subtitle = stock ? '${bt(context, 'كمية متاحة')}: ${item['quantity']} · ${bt(context, 'محجوز')}: ${item['reservedQuantity']}' : widget.path == 'products' ? '${item['price']} · ${bt(context, item['isActive'] == true ? 'فعال' : 'غير نشط')}' : finance ? '${item['amount'] ?? item['netAmount']} ${item['currency']} · ${item['status'] ?? item['direction']}' : item['phone'] ?? item['description'] ?? '';
     final canEdit = editable && c.can(stock ? 'inventory:adjust' : '${widget.path}:update') as bool;
-    return Card(child: ListTile(contentPadding: const EdgeInsets.all(16), leading: CircleAvatar(child: Icon(stock ? Icons.inventory_2_outlined : finance ? Icons.account_balance_wallet_outlined : widget.path == 'customers' ? Icons.person_outline : Icons.category_outlined)), title: BText('$name', maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: BText('$subtitle'), trailing: canEdit ? const Icon(Icons.edit_outlined) : null, onTap: canEdit ? () => edit(item) : null));
+    return Card(child: ListTile(contentPadding: const EdgeInsets.all(16), leading: CircleAvatar(child: Icon(stock ? Icons.inventory_2_outlined : finance ? Icons.account_balance_wallet_outlined : widget.path == 'customers' ? Icons.person_outline : Icons.category_outlined)), title: Text('$name', maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: Text('$subtitle'), trailing: canEdit ? const Icon(Icons.edit_outlined) : null, onTap: canEdit ? () => edit(item) : null));
   }
 }
 
