@@ -30,6 +30,7 @@ const businessEnglish = <String,String>{
   'إضافة':'Add', 'تعديل':'Edit', 'المتجر مغلق':'Store is closed', 'محجوز':'Reserved', 'غير نشط':'Inactive',
   'فاتح':'Light', 'داكن':'Dark', 'تلقائي':'System',
   'الكل':'All',
+  'إغلاق':'Close', 'طلبات مكتملة':'Completed orders',
   'أضف تصنيفًا أولًا لتنظيم منتجاتك.':'Add a category first to organize your products.',
   'سعر الوحدة المتفق عليه':'Agreed unit price', 'رسوم التوصيل':'Delivery fee', 'إجمالي العرض:':'Offer total:', 'حد الخصم دون موافقة:':'Discount limit without approval:', 'المبلغ النهائي يتحقق منه الخادم.':'The server verifies the final amount.',
   'المبيعات الخاصة':'Assisted sales', 'تجهيز عرض جديد':'Create offer', 'جاهز للمشاركة':'Ready to share', 'بانتظار موافقة المشرف':'Awaiting manager approval',

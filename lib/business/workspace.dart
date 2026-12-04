@@ -11,17 +11,18 @@ String businessAssetUrl(String value) => Uri.parse(const String.fromEnvironment(
 
 class BusinessAppearance extends StatelessWidget {
   final bool compact;
-  const BusinessAppearance({super.key, this.compact = false});
+  final bool sheet;
+  const BusinessAppearance({super.key, this.compact = false, this.sheet = false});
   @override
   Widget build(BuildContext context) {
     final preferences = BusinessPreferencesScope.of(context);
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!compact) const BText('المظهر واللغة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!compact) Row(children: [const Expanded(child: BText('المظهر واللغة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))), if (sheet) IconButton(tooltip: bt(context, 'إغلاق'), onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close))]),
       const SizedBox(height: 12), SegmentedButton<String>(segments: const [ButtonSegment(value: 'ar', label: Text('العربية')), ButtonSegment(value: 'en', label: Text('English'))], selected: {preferences.locale.languageCode}, onSelectionChanged: (s) => preferences.language(s.first)),
       const SizedBox(height: 12), SegmentedButton<ThemeMode>(showSelectedIcon: false, segments: [
-        ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), tooltip: bt(context, 'الوضع الفاتح'), label: compact ? null : const BText('فاتح')),
-        ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), tooltip: bt(context, 'الوضع الداكن'), label: compact ? null : const BText('داكن')),
-        ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), tooltip: bt(context, 'حسب الجهاز'), label: compact ? null : const BText('تلقائي')),
+        ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), tooltip: compact ? bt(context, 'الوضع الفاتح') : null, label: compact ? null : const BText('فاتح')),
+        ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), tooltip: compact ? bt(context, 'الوضع الداكن') : null, label: compact ? null : const BText('داكن')),
+        ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), tooltip: compact ? bt(context, 'حسب الجهاز') : null, label: compact ? null : const BText('تلقائي')),
       ], selected: {preferences.themeMode}, onSelectionChanged: (s) => preferences.appearance(s.first)),
     ]));
   }

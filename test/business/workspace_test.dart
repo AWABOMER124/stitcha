@@ -24,6 +24,17 @@ class WorkspaceRepository extends FakeRepository {
 }
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('appearance sheet fits a small phone and has an explicit close action', (tester) async {
+    tester.view.physicalSize=const Size(360,740); tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
+    final c=BusinessController(WorkspaceRepository()); await c.login('employee','correct'); c.choose(owner);
+    await tester.pumpWidget(WaslaBusinessApp(controller:c)); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('المظهر واللغة')); await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(BottomSheet)).height,lessThan(400));
+    await tester.tap(find.byTooltip('إغلاق')); await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet),findsNothing); expect(c.context,owner); expect(tester.takeException(),isNull);
+    await tester.pumpWidget(const SizedBox()); c.dispose();
+  });
   testWidgets('language and dark appearance persist and switch RTL/LTR without logout', (tester) async {
     final c = BusinessController(WorkspaceRepository()); await c.login('employee','correct'); c.choose(owner);
     await tester.pumpWidget(WaslaBusinessApp(controller:c)); await tester.pumpAndSettle();
