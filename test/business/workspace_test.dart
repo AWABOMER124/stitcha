@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,7 +39,7 @@ void main() {
   });
   testWidgets('forgot password submits email and displays a generic recovery response', (tester) async {
     final r=WorkspaceRepository(), c=BusinessController(WorkspaceRepository());
-    await tester.pumpWidget(MaterialApp(locale:const Locale('ar'),home:BusinessPasswordReset(controller:BusinessController(r))));
+    await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, home:BusinessPasswordReset(controller:BusinessController(r))));
     await tester.enterText(find.byType(TextFormField),'owner@example.test');
     await tester.tap(find.text('إرسال رابط الاستعادة')); await tester.pumpAndSettle();
     expect(r.recovery,'owner@example.test'); expect(find.text('إذا كان الحساب موجودًا، ستصلك تعليمات الاستعادة على البريد.'),findsOneWidget);
@@ -49,12 +50,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
     final r=WorkspaceRepository(),c=BusinessController(WorkspaceRepository());
     final controller=BusinessController(r);await controller.login('employee','correct');controller.choose(owner);
-    await tester.pumpWidget(MaterialApp(locale:const Locale('ar'),home:BusinessEditor(controller:controller,path:'products')));await tester.pumpAndSettle();
+    await tester.pumpWidget(MaterialApp(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, home:BusinessEditor(controller:controller,path:'products')));await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0),'Native product');
     await tester.enterText(find.byType(TextFormField).at(2),'49.50');
-    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));await tester.tap(find.byType(DropdownButtonFormField<String>));await tester.pumpAndSettle();
+    await tester.testTextInput.hide(); await tester.pumpAndSettle(); await tester.scrollUntilVisible(find.byType(DropdownButtonFormField<String>), 200, scrollable: find.byType(Scrollable).first);await tester.tap(find.byType(DropdownButtonFormField<String>));await tester.pumpAndSettle();
     await tester.tap(find.text('Synthetic category').last);await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('حفظ'));await tester.tap(find.text('حفظ'));await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('حفظ'), 200, scrollable: find.byType(Scrollable).first);await tester.tap(find.text('حفظ'));await tester.pumpAndSettle();
     expect(r.writes.single['price'],49.5);expect(r.writes.single['categoryId'],'category-one');expect(r.writes.single['path'],'products');
     expect(tester.takeException(),isNull); c.dispose();controller.dispose();
   });

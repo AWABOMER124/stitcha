@@ -28,6 +28,7 @@ class BText extends StatelessWidget {
 
 const businessEnglish = <String,String>{
   'إضافة':'Add', 'تعديل':'Edit', 'المتجر مغلق':'Store is closed', 'محجوز':'Reserved', 'غير نشط':'Inactive',
+  'فاتح':'Light', 'داكن':'Dark', 'تلقائي':'System',
   'سعر الوحدة المتفق عليه':'Agreed unit price', 'رسوم التوصيل':'Delivery fee', 'إجمالي العرض:':'Offer total:', 'حد الخصم دون موافقة:':'Discount limit without approval:', 'المبلغ النهائي يتحقق منه الخادم.':'The server verifies the final amount.',
   'المبيعات الخاصة':'Assisted sales', 'تجهيز عرض جديد':'Create offer', 'جاهز للمشاركة':'Ready to share', 'بانتظار موافقة المشرف':'Awaiting manager approval',
   'انتهت الصلاحية':'Expired', 'بدأ العميل إتمام الطلب':'Customer started checkout', 'مدفوع':'Paid', 'مسترد':'Refunded', 'تعذر الدفع':'Payment failed',

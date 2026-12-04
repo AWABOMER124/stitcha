@@ -15,9 +15,9 @@ class BusinessAppearance extends StatelessWidget {
       if (!compact) const BText('المظهر واللغة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       const SizedBox(height: 12), SegmentedButton<String>(segments: const [ButtonSegment(value: 'ar', label: Text('العربية')), ButtonSegment(value: 'en', label: Text('English'))], selected: {preferences.locale.languageCode}, onSelectionChanged: (s) => preferences.language(s.first)),
       const SizedBox(height: 12), SegmentedButton<ThemeMode>(showSelectedIcon: false, segments: [
-        ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), label: BText(compact ? '' : 'الوضع الفاتح')),
-        ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), label: BText(compact ? '' : 'الوضع الداكن')),
-        ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), label: BText(compact ? '' : 'حسب الجهاز')),
+        ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), tooltip: bt(context, 'الوضع الفاتح'), label: compact ? null : const BText('فاتح')),
+        ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), tooltip: bt(context, 'الوضع الداكن'), label: compact ? null : const BText('داكن')),
+        ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), tooltip: bt(context, 'حسب الجهاز'), label: compact ? null : const BText('تلقائي')),
       ], selected: {preferences.themeMode}, onSelectionChanged: (s) => preferences.appearance(s.first)),
     ]));
   }

@@ -103,6 +103,6 @@ void main() {
  });
  testWidgets('platform staff see merchants rather than merchant orders', (tester) async {
    final c = BusinessController(FakeRepository()); await c.login('employee', 'correct'); c.choose(platform);
-   await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle(); expect(find.text('التجار'), findsOneWidget); expect(find.byIcon(Icons.receipt_long_outlined), findsNothing); expect(tester.takeException(), isNull);
+   await tester.pumpWidget(WaslaBusinessApp(controller: c)); await tester.pumpAndSettle(); expect(find.text('التجار'), findsOneWidget); expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('الطلبات')), findsNothing); expect(tester.takeException(), isNull);
  });
 }

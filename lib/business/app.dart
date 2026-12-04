@@ -36,7 +36,7 @@ class _WaslaBusinessAppState extends State<WaslaBusinessApp> {
   ThemeData theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     final scheme = ColorScheme.fromSeed(seedColor: businessGreen, brightness: brightness);
-    return ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness,
+    return ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness, fontFamily: 'WaslaSans',
       scaffoldBackgroundColor: dark ? const Color(0xff101b22) : const Color(0xfff4f7fa),
       appBarTheme: AppBarTheme(backgroundColor: dark ? const Color(0xff101b22) : const Color(0xfff4f7fa), elevation: 0, scrolledUnderElevation: 0),
       cardTheme: CardThemeData(color: dark ? const Color(0xff192832) : Colors.white, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .4)))),
@@ -89,10 +89,10 @@ class _BusinessLoginState extends State<BusinessLogin> {
     BText('وصلة للأعمال', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
     const SizedBox(height: 8), const BText('أدر متجرك وتابع عملك من مكان واحد', textAlign: TextAlign.center), const SizedBox(height: 32),
     TextFormField(controller: identifier, enabled: !widget.controller.busy, autocorrect: false, textDirection: TextDirection.ltr, autofillHints: const [AutofillHints.username], textInputAction: TextInputAction.next,
-      decoration: InputDecoration(labelText: bt(context, 'البريد الإلكتروني أو رقم الجوال')), validator: (s) => s == null || s.trim().isEmpty ? 'أدخل بيانات حسابك' : null), const SizedBox(height: 16),
+      decoration: InputDecoration(labelText: bt(context, 'البريد الإلكتروني أو رقم الجوال')), validator: (s) => s == null || s.trim().isEmpty ? bt(context, 'أدخل بيانات حسابك') : null), const SizedBox(height: 16),
     TextFormField(controller: password, enabled: !widget.controller.busy, autocorrect: false, enableSuggestions: false, obscureText: hidden, textDirection: TextDirection.ltr, autofillHints: const [AutofillHints.password], textInputAction: TextInputAction.done, onFieldSubmitted: (_) => submit(),
-      decoration: InputDecoration(labelText: bt(context, 'كلمة المرور'), suffixIcon: IconButton(tooltip: hidden ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور', onPressed: () => setState(() => hidden = !hidden), icon: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined))),
-      validator: (s) => s == null || s.isEmpty ? 'أدخل كلمة المرور' : null), const SizedBox(height: 16),
+      decoration: InputDecoration(labelText: bt(context, 'كلمة المرور'), suffixIcon: IconButton(tooltip: bt(context, hidden ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور'), onPressed: () => setState(() => hidden = !hidden), icon: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined))),
+      validator: (s) => s == null || s.isEmpty ? bt(context, 'أدخل كلمة المرور') : null), const SizedBox(height: 16),
     if (widget.controller.error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(widget.controller.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
     FilledButton(onPressed: widget.controller.busy ? null : submit, child: BText(widget.controller.busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول')),
     TextButton(onPressed: widget.controller.busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BusinessPasswordReset(controller: widget.controller))), child: const BText('نسيت كلمة المرور؟')),

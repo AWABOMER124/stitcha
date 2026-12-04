@@ -175,7 +175,7 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
   }
   @override
   void dispose() { for (final c in [name, phone, fee, expiry, notes]) { c.dispose(); } for (final line in lines) { line.dispose(); } super.dispose(); }
-  String? money(String? text) { final n = double.tryParse(text ?? ''); return n == null || !n.isFinite || n < 0 || n > 999999 || (n * 100 - (n * 100).round()).abs() > 0.00001 ? 'أدخل مبلغًا صحيحًا بمنزلتين كحد أقصى' : null; }
+  String? money(String? text) { final n = double.tryParse(text ?? ''); return n == null || !n.isFinite || n < 0 || n > 999999 || (n * 100 - (n * 100).round()).abs() > 0.00001 ? bt(context, 'أدخل مبلغًا صحيحًا بمنزلتين كحد أقصى') : null; }
   String get total {
     var minor = 0;
     for (final line in lines) {
@@ -244,11 +244,11 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
       return Form(key: form, child: ListView(padding: const EdgeInsets.all(20), children: [
         BText('حد الخصم دون موافقة: ${config['discountLimit']}٪. المبلغ النهائي يتحقق منه الخادم.'), const SizedBox(height: 16),
         if (config['gatewayReady'] != true) const Padding(padding: EdgeInsets.only(bottom: 16), child: BText('الدفع الإلكتروني غير جاهز في هذا المتجر؛ لن يتمكن العميل من الدفع حتى تفعيله.')),
-        TextFormField(controller: name, enabled: !disabled, decoration: InputDecoration(labelText: bt(context, 'اسم العميل')), validator: (s) => (s?.trim().length ?? 0) < 2 || s!.length > 120 ? 'أدخل اسم العميل من 2 إلى 120 حرفًا' : null), const SizedBox(height: 16),
+        TextFormField(controller: name, enabled: !disabled, decoration: InputDecoration(labelText: bt(context, 'اسم العميل')), validator: (s) => (s?.trim().length ?? 0) < 2 || s!.length > 120 ? bt(context, 'أدخل اسم العميل من 2 إلى 120 حرفًا') : null), const SizedBox(height: 16),
         TextFormField(controller: phone, enabled: !disabled, textDirection: TextDirection.ltr, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: bt(context, 'جوال العميل مع رمز الدولة')), validator: (s) => RegExp(r'^\+?[0-9]{9,15}$').hasMatch(s?.trim() ?? '') ? null : 'أدخل رقمًا صحيحًا مع رمز الدولة'), const SizedBox(height: 16),
         for (final line in lines) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(line.name, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 12),
-          TextFormField(controller: line.quantity, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'الكمية')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 10000 ? 'الكمية من 1 إلى 10000' : null; }), const SizedBox(height: 12),
+          TextFormField(controller: line.quantity, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'الكمية')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 10000 ? bt(context, 'الكمية من 1 إلى 10000') : null; }), const SizedBox(height: 12),
           TextFormField(controller: line.price, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '${bt(context, 'سعر الوحدة المتفق عليه')} (${config['currency']})'), validator: money),
           TextButton.icon(onPressed: disabled ? null : () => setState(() { lines.remove(line); line.dispose(); }), icon: const Icon(Icons.delete_outline), label: const BText('حذف المنتج')),
         ]))),
@@ -256,7 +256,7 @@ class _BusinessSaleEditorState extends State<BusinessSaleEditor> {
         DropdownButtonFormField<String>(initialValue: payment, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'طريقة الدفع')), items: [const DropdownMenuItem(value: 'ONLINE', child: BText('دفع إلكتروني')), if (config['allowCod'] == true || payment == 'CASH') const DropdownMenuItem(value: 'CASH', child: BText('الدفع عند الاستلام'))], onChanged: disabled ? null : (v) => setState(() => payment = v!)), const SizedBox(height: 16),
         DropdownButtonFormField<String>(initialValue: delivery, isExpanded: true, decoration: InputDecoration(labelText: bt(context, 'طريقة التسليم')), items: [const DropdownMenuItem(value: 'MERCHANT_DELIVERY', child: BText('توصيل للعميل')), if (config['allowPickup'] == true || delivery == 'PICKUP') const DropdownMenuItem(value: 'PICKUP', child: BText('استلام من المتجر'))], onChanged: disabled ? null : (v) => setState(() => delivery = v!)), const SizedBox(height: 16),
         if (delivery != 'PICKUP') TextFormField(controller: fee, enabled: !disabled, onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '${bt(context, 'رسوم التوصيل')} (${config['currency']})'), validator: money), const SizedBox(height: 16),
-        TextFormField(controller: expiry, enabled: !disabled, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'صلاحية الرابط بالساعات')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 720 ? 'من ساعة إلى 720 ساعة' : null; }), const SizedBox(height: 16),
+        TextFormField(controller: expiry, enabled: !disabled, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: bt(context, 'صلاحية الرابط بالساعات')), validator: (s) { final n = int.tryParse(s ?? ''); return n == null || n < 1 || n > 720 ? bt(context, 'من ساعة إلى 720 ساعة') : null; }), const SizedBox(height: 16),
         TextFormField(controller: notes, enabled: !disabled, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: bt(context, 'ملاحظات الطلب (اختياري)'))), const SizedBox(height: 16),
         BText('إجمالي العرض: $total ${config['currency']}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16),
         if (error != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 16), child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)))),
