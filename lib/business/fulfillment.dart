@@ -126,7 +126,7 @@ class _OrderFulfillmentState extends State<OrderFulfillment> {
      title: BText(shipmentLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['occurredAt']))),
    ]))),
    if (submitting) const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
-   if (error != null) Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+   if (error != null) Semantics(liveRegion: true, child: BText(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
    const SizedBox(height: 16), const BText('سجل حالات الطلب'),
    for (final event in current['history'] as List? ?? []) ListTile(dense: true, contentPadding: EdgeInsets.zero,
     title: BText(orderStatusLabel(event['status'] as String)), subtitle: Text(eventTime(context, event['createdAt']))),
