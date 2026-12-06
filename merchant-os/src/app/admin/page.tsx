@@ -8,6 +8,7 @@ import {
   requirePlatformPermission,
 } from "@/lib/platform-permissions";
 import prisma from "@/lib/db/prisma";
+import { withPageSession } from '@/lib/auth/page-session';
 
 type Stats = {
   totalMerchants: number;
@@ -38,7 +39,7 @@ type Activity = {
 };
 
 export default async function AdminDashboardPage() {
-  await requirePlatformPermission(PLATFORM_PERMISSIONS.DASHBOARD);
+  await withPageSession(() => requirePlatformPermission(PLATFORM_PERMISSIONS.DASHBOARD));
   const [statsResult, activityResult, openComplaints, pendingPartnerApps, pendingMerchantKyc, pendingAffiliateKyc, verifiedDomains, pendingMarketers] =
     await Promise.all([
       getPlatformStatsAction(),

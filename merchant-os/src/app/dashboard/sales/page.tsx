@@ -7,12 +7,13 @@ import { salesAccess } from '@/modules/assisted-sales/service';
 import { getMerchantOnlinePaymentStatus } from '@/modules/paymob-payments/market-payments.service';
 import { quoteState, type QuoteItem } from '@/modules/assisted-sales/policy';
 import { SalesWorkspace } from './workspace';
+import { withPageSession } from '@/lib/auth/page-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'المبيعات الخاصة | وصلة' };
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; status?: string }> }) {
-  const auth = await getAuthContext();
+  const auth = await withPageSession(getAuthContext);
   const access = await salesAccess(auth).catch(error => ({ error: error instanceof Error ? error.message : 'غير متاح' }));
   if ('error' in access) return <div className="mx-auto max-w-xl rounded-3xl border bg-[var(--card)] p-8 text-center"><p className="text-sm font-bold text-[var(--primary)]">أدوات فريق المبيعات</p><h1 className="my-4 text-2xl font-black">حوّل اتفاق واتساب إلى طلب مدفوع</h1><p className="mb-6 text-[var(--muted-foreground)]">{access.error}</p><Link className="rounded-xl bg-[var(--primary)] px-5 py-3 font-bold text-white" href="/dashboard/subscription">إدارة الباقة</Link></div>;
   const query = await searchParams;

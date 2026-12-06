@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveMerchantByCustomHostname } from '@/modules/merchant-domains/merchant-domains.service';
+import { isMalformedServerActionRequest } from '@/lib/security/server-action-request';
+import { logger } from '@/lib/logger';
 
 function requestHostname(request: NextRequest) {
   return (request.headers.get('x-forwarded-host')?.split(',')[0] || request.headers.get('host') || '').trim().toLowerCase().replace(/:\d+$/, '');
@@ -15,6 +17,12 @@ function isPlatformHostname(hostname: string) {
 }
 
 export async function proxy(request: NextRequest) {
+  if (isMalformedServerActionRequest(request.method, request.headers.get('next-action'))) {
+    // Keep an operational signal without logging attacker-controlled headers,
+    // customer links, cookies or a framework exception stack.
+    logger.warn('invalid_server_action_request', { status: 400 });
+    return new NextResponse('Invalid action request', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
   const hostname = requestHostname(request);
   if (isPlatformHostname(hostname)) return NextResponse.next();
   const slug = await resolveMerchantByCustomHostname(hostname);

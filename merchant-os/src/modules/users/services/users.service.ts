@@ -91,10 +91,8 @@ export async function inviteUser(merchantId: string, email: string, role: string
       select: { isActive: true },
     });
     if (!existing?.isActive) {
-      const [plan, current] = await Promise.all([
-        getMerchantPlanSnapshot(merchantId, new Date(), tx),
-        tx.merchantUser.count({ where: { merchantId, isActive: true } }),
-      ]);
+      const plan = await getMerchantPlanSnapshot(merchantId, new Date(), tx);
+      const current = await tx.merchantUser.count({ where: { merchantId, isActive: true } });
       if (plan.entitlements.maxStaffUsers !== -1 && current >= plan.entitlements.maxStaffUsers) {
         throw new BusinessRuleError(`باقتك تسمح بعدد ${plan.entitlements.maxStaffUsers} من حسابات الفريق. رقِّ إلى Pro لإضافة مستخدمين آخرين.`);
       }
