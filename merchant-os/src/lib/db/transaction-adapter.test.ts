@@ -3,7 +3,7 @@ import { serializeTransaction } from './transaction-adapter';
 
 type Transaction = Parameters<typeof serializeTransaction>[0];
 const query = { sql: 'SELECT 1', args: [], argTypes: [] };
-const result = { columnNames: ['value'], columnTypes: [0], rows: [[1]] };
+const result: Awaited<ReturnType<Transaction['queryRaw']>> = { columnNames: ['value'], columnTypes: [0], rows: [[1]] };
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>(done => { resolve = done; });
