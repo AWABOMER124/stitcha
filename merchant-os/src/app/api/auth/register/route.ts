@@ -8,6 +8,7 @@ import { isValidInternationalPhone, normalizeInternationalPhone } from '@/lib/ut
 import { attachMerchantReferral } from '@/modules/merchant-referrals/merchant-referrals.service';
 import { attachMarketerMerchantReferral } from '@/modules/marketer-referrals/marketer-referrals.service';
 import { accountVerificationChannels, sendAccountCode } from '@/modules/account-verification/account-verification.service';
+import { detectedPricingMarket } from '@/lib/pricing/visitor-market';
 
 const directMerchantRegistrationSchema = z.object({
   merchantName: z.string().trim().min(2).max(120),
@@ -26,7 +27,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Too many attempts, try again later' }, { status: 429 });
   }
 
-  const parsed = directMerchantRegistrationSchema.safeParse(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  const candidate = body && typeof body === 'object' && !Array.isArray(body) && !('subscriptionMarket' in body)
+    ? { ...body, subscriptionMarket: detectedPricingMarket(req.headers) ?? 'SD' } : body;
+  const parsed = directMerchantRegistrationSchema.safeParse(candidate);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid registration details' }, { status: 400 });
   const { merchantName, ownerName, email, password, businessType } = parsed.data;
 

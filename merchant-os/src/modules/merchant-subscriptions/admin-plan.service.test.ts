@@ -79,14 +79,15 @@ describe('admin merchant-plan management', () => {
   it('stores tenant-specific limits and feature overrides without changing the plan', async () => {
     prismaMock.merchantSubscription.findUniqueOrThrow.mockResolvedValue({ entitlementOverrides: { futureFlag: true } });
     prismaMock.merchantSubscription.update.mockResolvedValue({ id: 'subscription_1' });
-    const limits = Object.fromEntries(PLAN_LIMIT_FIELDS.map((key) => [key, FREE_ENTITLEMENTS[key]]));
+    const limits = Object.fromEntries(PLAN_LIMIT_FIELDS.map((key) => [key, key === 'maxStaffUsers' ? 7 : FREE_ENTITLEMENTS[key]]));
     const flags = Object.fromEntries(PLAN_BOOLEAN_FIELDS.map((key) => [key, FREE_ENTITLEMENTS[key]]));
 
     await updateMerchantEntitlementOverrides({ merchantId: 'cm12345678901234567890123', clear: false, limits, flags });
 
     expect(prismaMock.merchantSubscription.update).toHaveBeenCalledWith(expect.objectContaining({
       where: { merchantId: 'cm12345678901234567890123' },
-      data: { entitlementOverrides: expect.objectContaining({ futureFlag: true, maxActiveProducts: 20 }) },
+      data: { entitlementOverrides: expect.objectContaining({ futureFlag: true, maxStaffUsers: 7 }) },
     }));
+    expect(prismaMock.merchantSubscription.update.mock.lastCall?.[0].data.entitlementOverrides).not.toHaveProperty('maxActiveProducts');
   });
 });

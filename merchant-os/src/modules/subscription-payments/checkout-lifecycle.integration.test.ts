@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import prisma from '@/lib/db/prisma';
 import { encryptSecret } from '@/lib/crypto/secret';
 import { reconcilePaymobSubscriptionAttempt } from '@/modules/paymob-payments/paymob-payments.service';
-import { getSubscriptionCheckoutStatus, retrySubscriptionCheckout } from './checkout-status.service';
+import { getSubscriptionCheckoutStatus, retrySubscriptionCheckout, cancelSubscriptionCheckout, changeSubscriptionPaymentMethod } from './checkout-status.service';
 import { submitManualSubscriptionPayment, reviewSubscriptionPayment } from './subscription-payments.service';
 
 if (!process.env.DATABASE_URL?.includes('/wasla_comms_test')) throw new Error('Lifecycle tests require an isolated database');
@@ -47,9 +47,38 @@ describe('subscription checkout lifecycle', () => {
   });
   it('never treats not-found or time alone as failure for a delivered checkout', async () => {
     const f = await fixture('READY', true); inquiry();
-    await reconcilePaymobSubscriptionAttempt(f.merchant.id, f.request.id);
+    await expect(reconcilePaymobSubscriptionAttempt(f.merchant.id, f.request.id)).rejects.toThrow();
     expect((await getSubscriptionCheckoutStatus(f.merchant.id, f.request.id)).canRetry).toBe(false);
     await expect(retrySubscriptionCheckout(f.merchant.id, f.request.id)).rejects.toThrow();
+  });
+  it('releases an expired hosted checkout only after matching authenticated UNPAID order evidence', async () => {
+    const f = await fixture('READY', true);
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => String(url).includes('/api/auth/tokens') ? new Response(JSON.stringify({ token: 'synthetic-token' }), { status: 201 })
+      : String(url).includes('transaction_inquiry') ? new Response(JSON.stringify({ detail: 'Transaction Not Found' }), { status: 404 })
+      : new Response(JSON.stringify({ id: f.number, merchant_order_id: f.attempt.id, currency: 'SAR', amount_cents: 4900, paid_amount_cents: 0, payment_status: 'UNPAID', is_payment_locked: false }))));
+    const next = await changeSubscriptionPaymentMethod(f.merchant.id, f.request.id);
+    expect(next.id).not.toBe(f.request.id);
+    expect((await prisma.onlineCheckoutAttempt.findUniqueOrThrow({ where: { id: f.attempt.id } })).status).toBe('EXPIRED');
+    expect((await getSubscriptionCheckoutStatus(f.merchant.id, next.id)).state).toBe('CHOOSE');
+    await cancelSubscriptionCheckout(f.merchant.id, next.id);
+    expect((await prisma.merchantPlanChangeRequest.findUniqueOrThrow({ where: { id: next.id } })).status).toBe('CANCELLED');
+  });
+  it.each([{ paid_amount_cents: 4900, payment_status: 'PAID', is_payment_locked: true }, { paid_amount_cents: 0, payment_status: 'UNPAID', is_payment_locked: true }])('keeps paid or locked orders blocked: %j', async state => {
+    const f = await fixture('READY', true);
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => String(url).includes('/api/auth/tokens') ? new Response(JSON.stringify({ token: 'synthetic-token' }), { status: 201 })
+      : String(url).includes('transaction_inquiry') ? new Response('{}', { status: 404 })
+      : new Response(JSON.stringify({ id: f.number, merchant_order_id: f.attempt.id, currency: 'SAR', amount_cents: 4900, ...state }))));
+    await expect(cancelSubscriptionCheckout(f.merchant.id, f.request.id)).rejects.toThrow();
+    await expect(changeSubscriptionPaymentMethod(f.merchant.id, f.request.id)).rejects.toThrow();
+    expect((await prisma.onlineCheckoutAttempt.findUniqueOrThrow({ where: { id: f.attempt.id } })).status).toBe('READY');
+  });
+  it('rejects unpaid order evidence belonging to a different checkout', async () => {
+    const f = await fixture('READY', true);
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => String(url).includes('/api/auth/tokens') ? new Response(JSON.stringify({ token: 'synthetic-token' }), { status: 201 })
+      : String(url).includes('transaction_inquiry') ? new Response('{}', { status: 404 })
+      : new Response(JSON.stringify({ id: f.number, merchant_order_id: 'different-reference', currency: 'SAR', amount_cents: 4900, paid_amount_cents: 0, payment_status: 'UNPAID', is_payment_locked: false }))));
+    await expect(reconcilePaymobSubscriptionAttempt(f.merchant.id, f.request.id)).rejects.toThrow('mismatch');
+    expect((await prisma.onlineCheckoutAttempt.findUniqueOrThrow({ where: { id: f.attempt.id } })).status).toBe('READY');
   });
   it('activates automatically from an authenticated paid inquiry and deduplicates repeats', async () => {
     const f = await fixture('READY', true); inquiry(transaction(f));

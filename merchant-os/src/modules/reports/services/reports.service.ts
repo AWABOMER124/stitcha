@@ -1,8 +1,10 @@
 import * as repo from '../repositories/reports.repository';
 import { getDateBounds } from '../types';
 import type { DateRange } from '../types';
+import { requireMerchantEntitlement } from '@/modules/merchant-subscriptions/merchant-subscriptions.service';
 
 export async function getFullReport(merchantId: string, range: DateRange) {
+  await requireMerchantEntitlement(merchantId, 'advancedAnalytics', 'فعّل التحليلات المتقدمة من الباقة أو من إدارة وصلة.');
   const bounds = getDateBounds(range);
 
   const [summary, dailyRevenue, ordersByStatus, hourlyOrders, topProducts, topCustomers, branchStats, financialSummary] =

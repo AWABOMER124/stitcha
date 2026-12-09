@@ -14,6 +14,7 @@ import { evaluateMerchantReferralInTransaction } from '@/modules/merchant-referr
 import { evaluateMarketerReferralInTransaction } from '@/modules/marketer-referrals/marketer-referrals.service';
 import { recordOnlinePaymentEntry } from '@/modules/online-settlements/online-settlements.service';
 import { paymobPhone } from '@/services/payment-gateways/paymob.gateway';
+import { requireAvailableOffer, redeemSubscriptionOffer } from '@/modules/merchant-subscriptions/offer-policy';
 
 export async function createPaymobSubscriptionCheckout(input: { planChangeRequestId?: string; merchantId: string; customerEmail?: string | null; origin: string }) {
   const merchant = await requireSaudiMerchant(input.merchantId);
@@ -67,7 +68,9 @@ async function createIntention(input: { merchantId: string; purpose: string; ref
     attempt = await prisma.$transaction(async tx => {
       if (input.purpose === 'SUBSCRIPTION') {
         await tx.$queryRaw`SELECT id FROM merchants WHERE id = ${input.merchantId} FOR UPDATE`;
-        if (!await tx.merchantPlanChangeRequest.findFirst({ where: { id: input.referenceId, merchantId: input.merchantId, status: { in: ['PENDING', 'CONTACTED'] } } })) throw new ConflictError('تغير اختيار الباقة. افتح إتمام الاشتراك من الباقة الجديدة.');
+        const selection = await tx.merchantPlanChangeRequest.findFirst({ where: { id: input.referenceId, merchantId: input.merchantId, status: { in: ['PENDING', 'CONTACTED'] } } });
+        if (!selection) throw new ConflictError('تغير اختيار الباقة. افتح إتمام الاشتراك من الباقة الجديدة.');
+        await requireAvailableOffer(tx, selection.offerId, input.merchantId);
         const blocked = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId: input.merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } });
         const manual = await tx.merchantSubscriptionPayment.findFirst({ where: { merchantId: input.merchantId, provider: 'manual', status: 'PENDING' } });
         if (blocked || manual) throw new ConflictError('توجد عملية دفع قيد المتابعة. افتح حالة اشتراكك قبل بدء عملية أخرى.');
@@ -228,6 +231,7 @@ async function completeSubscription(tx: Prisma.TransactionClient, attempt: Onlin
   if (!request || !['PENDING', 'CONTACTED'].includes(request.status)) throw new ConflictError('Plan request already resolved');
   const quote = planRequestQuote(request);
   if (quote.currency !== 'SAR' || !request.targetPlan.code.startsWith('SA_') || sarMinor(quote.amount) !== Number(attempt.amountMinor)) throw new ValidationError('Subscription quote changed after checkout');
+  await redeemSubscriptionOffer(tx, request);
   const merchant = await tx.merchant.findUniqueOrThrow({ where: { id: attempt.merchantId }, select: { subscriptionMarket: true } });
   if (merchant.subscriptionMarket !== 'SA') throw new ValidationError('Subscription market changed');
   const existing = await tx.merchantSubscription.findUnique({ where: { merchantId: attempt.merchantId } });
@@ -294,6 +298,19 @@ export async function reconcilePaymobSubscriptionAttempt(merchantId: string, req
   const { gateway } = await getPaymobGateway();
   const remote = await gateway.inquireOrder({ orderId: attempt.providerOrderId, merchantOrderId: attempt.id });
   if (!remote) {
+    // A transaction 404 by itself is insufficient. A separately authenticated,
+    // matching UNPAID order plus expiry of our one-hour hosted checkout proves
+    // an abandoned checkout with no transaction. This also handles READY pages
+    // that were opened but never submitted, without unlocking pending payments.
+    if (attempt.providerOrderId && attempt.expiresAt.getTime() + 5 * 60_000 < Date.now()) {
+      const order = await gateway.retrieveOrder(attempt.providerOrderId);
+      if (identifier(order.id) !== attempt.providerOrderId || identifier(order.merchant_order_id) !== attempt.id
+        || order.currency !== attempt.currency || order.amount_cents !== Number(attempt.amountMinor)) throw new ValidationError('Payment order inquiry mismatch');
+      if (order.payment_status === 'UNPAID' && order.paid_amount_cents === 0 && order.is_payment_locked === false) {
+        await prisma.onlineCheckoutAttempt.updateMany({ where: { id: attempt.id, status: { in: ['READY', 'DECLINED', 'UNKNOWN'] }, providerTransactionId: null }, data: { status: 'EXPIRED', completedAt: new Date() } });
+      }
+      return;
+    }
     // Creation is the only transition into UNKNOWN, and it never returns a
     // checkout URL unless READY was persisted first. An expired UNKNOWN with
     // no stored provider identity/secret therefore never delivered a payment

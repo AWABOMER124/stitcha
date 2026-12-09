@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -22,7 +22,7 @@ export default function RegisterPage({ searchParams }: { searchParams: Promise<{
     subscriptionMarket: query.market === 'SA' ? 'SA' : 'SD',
     ownerName: "",
     email: "",
-    countryCode: "+249",
+    countryCode: query.market === 'SA' ? '+966' : '+249',
     phone: "",
     password: "",
     confirmPassword: "",
@@ -30,6 +30,16 @@ export default function RegisterPage({ searchParams }: { searchParams: Promise<{
     referralCode: /^[A-Z0-9-]{4,32}$/.test(referralCode) ? referralCode : "",
   });
   const [error, setError] = useState("");
+  const countryChosen = useRef(query.market === 'SA' || query.market === 'SD');
+  useEffect(() => {
+    if (countryChosen.current) return;
+    const controller = new AbortController();
+    fetch('/api/pricing/market', { cache: 'no-store', signal: controller.signal }).then(r => r.ok ? r.json() : null).then(result => {
+      if (countryChosen.current || !['SA','SD'].includes(result?.market)) return;
+      setFormData(previous => ({ ...previous, subscriptionMarket: result.market, countryCode: previous.phone ? previous.countryCode : result.market === 'SA' ? '+966' : '+249' }));
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -40,7 +50,8 @@ export default function RegisterPage({ searchParams }: { searchParams: Promise<{
   const passwordChecks = useMemo(() => [formData.password.length >= 8, /[A-Za-z]/.test(formData.password), /\d/.test(formData.password)], [formData.password]);
 
   function updateField(field: string, value: string) {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === 'subscriptionMarket') countryChosen.current = true;
+    setFormData((prev) => ({ ...prev, [field]: value, ...(field === 'subscriptionMarket' && !prev.phone ? { countryCode: value === 'SA' ? '+966' : '+249' } : {}) }));
   }
 
   async function handleSubmit(e: React.FormEvent) {

@@ -32,18 +32,20 @@ export async function getMerchantPlanSnapshot(
 ): Promise<MerchantPlanSnapshot> {
   const subscription = await tx.merchantSubscription.findUnique({
     where: { merchantId },
-    include: { plan: true },
+    include: { plan: true, merchant: { select: { subscriptionMarket: true } } },
   });
 
-  if (!subscription || !isEffective(subscription, now)) return freeSnapshot();
-  const trial = activeSalesTrial(subscription.entitlementOverrides, now);
+  const freeCurrency = subscription?.merchant?.subscriptionMarket === 'SA' ? 'SAR' : 'USD';
+  if (!subscription || !isEffective(subscription, now)) return freeSnapshot(freeCurrency);
+  const custom = isJsonObject(subscription.entitlementOverrides) ? subscription.entitlementOverrides : {};
+  const trial = custom.assistedSales === false ? null : activeSalesTrial(subscription.entitlementOverrides, now);
 
   return {
     code: subscription.plan.code,
     name: subscription.plan.name,
     monthlyPrice: Number(subscription.priceOverride ?? subscription.plan.monthlyPrice),
     yearlyPrice: subscription.plan.yearlyPrice == null ? null : Number(subscription.plan.yearlyPrice),
-    currency: subscription.currencyOverride ?? subscription.plan.currency,
+    currency: subscription.plan.code === FREE_PLAN_CODE ? freeCurrency : subscription.currencyOverride ?? subscription.plan.currency,
     status: subscription.status,
     billingInterval: subscription.billingInterval ?? 'MONTHLY',
     trialEndsAt: subscription.trialEndsAt ?? null,
@@ -51,7 +53,7 @@ export async function getMerchantPlanSnapshot(
     currentPeriodEndsAt: subscription.currentPeriodEndsAt,
     isGrandfathered: subscription.isGrandfathered,
     entitlements: { ...mergeEntitlements(subscription.plan.entitlements, subscription.entitlementOverrides),
-      ...(trial ? { assistedSales: true, ...(trial.maxStaffUsers ? { maxStaffUsers: trial.maxStaffUsers } : {}) } : {}) },
+      ...(trial ? { assistedSales: true, ...(trial.maxStaffUsers && typeof custom.maxStaffUsers !== 'number' ? { maxStaffUsers: trial.maxStaffUsers } : {}) } : {}) },
     ...(trial?.onlinePayments ? { onlinePaymentTrialEndsAt: new Date(trial.expiresAt) } : {}),
   };
 }
@@ -188,7 +190,10 @@ function isEffective(
   },
   now: Date,
 ): boolean {
-  if (subscription.status === 'ACTIVE') return subscription.billingProvider !== 'paymob' || Boolean(subscription.currentPeriodEndsAt && subscription.currentPeriodEndsAt > now);
+  if (subscription.status === 'ACTIVE') {
+    if (['paymob', 'platform_grant', 'stripe_prepaid'].includes(subscription.billingProvider ?? '') || subscription.billingProvider === 'manual' && subscription.currentPeriodEndsAt) return Boolean(subscription.currentPeriodEndsAt && subscription.currentPeriodEndsAt > now);
+    return true;
+  }
   if (subscription.status === 'TRIALING') {
     return subscription.trialEndsAt !== null && subscription.trialEndsAt > now;
   }
@@ -197,13 +202,13 @@ function isEffective(
     && subscription.graceEndsAt > now;
 }
 
-function freeSnapshot(): MerchantPlanSnapshot {
+function freeSnapshot(currency = 'USD'): MerchantPlanSnapshot {
   return {
     code: FREE_PLAN_CODE,
     name: 'Basic',
     monthlyPrice: 0,
     yearlyPrice: null,
-    currency: 'USD',
+    currency,
     status: 'ACTIVE',
     billingInterval: 'MONTHLY',
     trialEndsAt: null,

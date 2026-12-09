@@ -9,5 +9,5 @@ export const PLAN_LIMIT_FIELDS = [
 export const PLAN_BOOLEAN_FIELDS = [
   'assistedSales',
   'customDomain', 'removeBranding', 'advancedAnalytics', 'crmAutomation',
-  'dataExport', 'apiAccess', 'whatsappAiAgent',
+  'dataExport', 'whatsappAiAgent',
 ] as const satisfies readonly (keyof MerchantEntitlements)[];

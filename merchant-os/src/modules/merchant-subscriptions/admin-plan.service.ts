@@ -3,6 +3,7 @@ import { z } from 'zod';
 import prisma from '@/lib/db/prisma';
 import { parseEntitlements } from './entitlements';
 import { PLAN_BOOLEAN_FIELDS, PLAN_LIMIT_FIELDS } from './plan-fields';
+import { activeSalesTrial } from './sales-trial';
 
 const updatePlanSchema = z.object({
   // Launch plans use stable, human-readable IDs such as
@@ -77,7 +78,7 @@ export async function updateMerchantEntitlementOverrides(input: z.infer<typeof u
   const parsed = updateMerchantOverridesSchema.parse(input);
   const subscription = await prisma.merchantSubscription.findUniqueOrThrow({
     where: { merchantId: parsed.merchantId },
-    select: { entitlementOverrides: true },
+    select: { entitlementOverrides: true, plan: { select: { entitlements: true } } },
   });
   if (parsed.clear) {
     return prisma.merchantSubscription.update({
@@ -92,11 +93,22 @@ export async function updateMerchantEntitlementOverrides(input: z.infer<typeof u
     ? subscription.entitlementOverrides as Prisma.JsonObject
     : {};
   const overrides: Prisma.JsonObject = { ...current };
-  for (const key of PLAN_LIMIT_FIELDS) overrides[key] = parsed.limits[key] ?? 0;
-  for (const key of PLAN_BOOLEAN_FIELDS) overrides[key] = parsed.flags[key] ?? false;
+  const base = parseEntitlements(subscription.plan?.entitlements);
+  const trial = activeSalesTrial(current);
+  if (trial) { base.assistedSales = true; if (trial.maxStaffUsers) base.maxStaffUsers = trial.maxStaffUsers; }
+  // Persist deliberate exceptions, not a frozen copy of the old plan. This
+  // allows a later upgrade to supply all the newly included plan features.
+  for (const key of PLAN_LIMIT_FIELDS) {
+    const value = parsed.limits[key] ?? base[key];
+    if (value === base[key]) delete overrides[key]; else overrides[key] = value;
+  }
+  for (const key of PLAN_BOOLEAN_FIELDS) {
+    const value = parsed.flags[key] ?? base[key];
+    if (value === base[key]) delete overrides[key]; else overrides[key] = value;
+  }
 
   return prisma.merchantSubscription.update({
     where: { merchantId: parsed.merchantId },
-    data: { entitlementOverrides: overrides },
+    data: { entitlementOverrides: Object.keys(overrides).length ? overrides : Prisma.DbNull },
   });
 }

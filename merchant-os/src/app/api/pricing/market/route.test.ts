@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), account: vi.fn() }));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock('@/lib/auth/config', () => ({ auth: mocks.auth }));
 vi.mock('@/modules/merchant-subscriptions/merchant-subscriptions.service', () => ({ getMerchantSubscriptionMarket: mocks.account }));
-import { POST } from './route';
+import { POST, GET } from './route';
 
 function request(body: unknown, extra: Record<string, string> = {}) {
   return new Request('https://wassla-sd.shop/api/pricing/market', {
@@ -15,6 +16,16 @@ function request(body: unknown, extra: Record<string, string> = {}) {
 beforeEach(() => { vi.resetAllMocks(); vi.stubEnv('PRICING_TRUST_PROXY', 'traefik'); mocks.auth.mockResolvedValue(null); });
 
 describe('pricing country preference', () => {
+  it('detects Saudi registration defaults without altering any merchant record', async () => {
+    const r = await GET(new Request('https://wassla-sd.shop/api/pricing/market', { headers: { 'x-real-ip':'2.59.52.0' } }));
+    expect(await r.json()).toEqual({ market: 'SA', source: 'location' });
+    expect(r.headers.get('cache-control')).toContain('no-store'); expect(mocks.account).not.toHaveBeenCalled();
+  });
+  it('keeps the saved store country authoritative when a registered merchant travels', async () => {
+    mocks.auth.mockResolvedValue({ user: { merchantId: 'merchant-test' } }); mocks.account.mockResolvedValue('SD');
+    const r = await GET(new Request('https://wassla-sd.shop/api/pricing/market', { headers: { 'x-real-ip':'2.59.52.0' } }));
+    expect(await r.json()).toEqual({ market: 'SD', source: 'account' });
+  });
   it('stores a validated explicit choice without changing merchant data', async () => {
     const response = await POST(request({ market: 'SA' }));
     expect(response.status).toBe(200);

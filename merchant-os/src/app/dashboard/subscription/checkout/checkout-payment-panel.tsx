@@ -7,13 +7,16 @@ import type { SubscriptionCheckoutStatus } from '@/modules/subscription-payments
 import { ManualPaymentForm, type ManualPaymentAccountOption, type ManualPaymentQuote } from '../manual-payment-form';
 import { StripeCheckoutButton } from '../stripe-checkout-button';
 
-export function CheckoutPaymentPanel({ requestId, initial, locale, onlineAvailable, accounts, quote, returned }: {
+export function CheckoutPaymentPanel({ requestId, initial, locale, onlineAvailable, accounts, quote, returned, preferredMethod }: {
   requestId: string; initial: SubscriptionCheckoutStatus; locale: 'ar' | 'en'; onlineAvailable: boolean;
   accounts: ManualPaymentAccountOption[]; quote: ManualPaymentQuote | null; returned: boolean;
+  preferredMethod?: 'online' | 'transfer';
 }) {
   const ar = locale === 'ar'; const router = useRouter();
   const [status, setStatus] = useState(initial);
-  const [method, setMethod] = useState<'online' | 'transfer'>(onlineAvailable ? 'online' : 'transfer');
+  const [method, setMethod] = useState<'online' | 'transfer'>(preferredMethod ?? (onlineAvailable ? 'online' : 'transfer'));
+  const [editingMethod, setEditingMethod] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [checking, setChecking] = useState(false); const [error, setError] = useState('');
   const [retrying, setRetrying] = useState(false); const active = useRef(false);
   const check = useCallback(async () => {
@@ -44,6 +47,20 @@ export function CheckoutPaymentPanel({ requestId, initial, locale, onlineAvailab
       router.replace(result.checkoutPath);
     } catch { setError(ar ? 'تعذر فتح محاولة جديدة. حدّث حالة العملية أولًا.' : 'Could not start a new attempt. Check the payment status first.'); setRetrying(false); }
   }
+  async function alter(action: 'cancel' | 'change-method', selectedMethod?: 'online' | 'transfer') {
+    if (changing) return;
+    setChanging(true); setError('');
+    try {
+      const response = await fetch('/api/subscriptions/payment-status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requestId, action, ...(selectedMethod ? { method: selectedMethod } : {}) }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || (ar ? 'تعذر تحديث طلب الاشتراك.' : 'Could not update subscription.')); return; }
+      if (result.status) setStatus(result.status);
+      if (selectedMethod) setMethod(selectedMethod);
+      setEditingMethod(false);
+      router.replace(result.redirectPath || result.checkoutPath); router.refresh();
+    } catch { setError(ar ? 'تعذر الاتصال. حدّث حالة الطلب ثم حاول مجددًا.' : 'Connection failed. Refresh the request and try again.'); }
+    finally { setChanging(false); }
+  }
   const copy = {
     ACTIVE: ar ? ['تم الدفع وتفعيل باقتك', 'اشتراكك جاهز الآن. يمكنك البدء باستخدام مزايا باقتك.'] : ['Payment confirmed. Your plan is active.', 'Your subscription is ready to use.'],
     MANUAL_REVIEW: ar ? ['تم استلام إشعار التحويل', 'يراجع فريق وصلة وصول الحوالة. تُفعّل الباقة بعد الموافقة، وستتحدث الحالة هنا تلقائيًا. لا تحول المبلغ مرة أخرى.'] : ['Transfer receipt received', 'Our team will verify the transfer and activate your plan. This page updates automatically. Do not transfer again.'],
@@ -69,6 +86,12 @@ export function CheckoutPaymentPanel({ requestId, initial, locale, onlineAvailab
         : <div className="space-y-4"><p className="text-sm leading-7 text-[var(--muted-foreground)]">{ar ? 'حوّل المبلغ إلى الحساب الموضح، وأرفق إشعار العملية. يفعّل الأدمن الباقة بعد مطابقة وصول الحوالة.' : 'Transfer the amount to the account below and attach your receipt. Our team activates your plan after verifying receipt of funds.'}</p><ManualPaymentForm accounts={accounts} quote={quote} locale={locale} planChangeRequestId={requestId} onSubmitted={check}/></div>}
     </>}
     {status.state === 'AWAITING_PAYMENT' && <StripeCheckoutButton locale={locale} planChangeRequestId={requestId} onUncertain={check}/>}
+    {status.state !== 'ACTIVE' && status.canCancel !== false && <div className="space-y-3 border-t border-[var(--border)] pt-4">
+      {status.state !== 'CHOOSE' && status.canChangeMethod !== false && <button type="button" disabled={changing} onClick={() => setEditingMethod(!editingMethod)} className="min-h-11 w-full rounded-xl border border-[var(--primary)] p-3 text-sm font-bold text-[var(--primary)] disabled:opacity-50">{ar ? 'تغيير طريقة الدفع' : 'Change payment method'}</button>}
+      {editingMethod && <div className="grid grid-cols-2 gap-3">{(['online','transfer'] as const).map(m => <button type="button" key={m} disabled={changing} onClick={() => void alter('change-method', m)} className="min-h-12 rounded-xl border border-[var(--border)] p-3 text-sm font-bold disabled:opacity-50">{m === 'online' ? (ar ? 'الدفع الإلكتروني' : 'Online payment') : (ar ? 'التحويل البنكي' : 'Bank transfer')}</button>)}</div>}
+      <button type="button" disabled={changing} onClick={() => void alter('cancel')} className="min-h-11 w-full rounded-xl border border-[var(--border)] p-3 text-sm font-bold disabled:opacity-50">{changing ? (ar ? 'جارٍ التحقق من الطلب…' : 'Checking request…') : (ar ? 'التراجع عن طلب الاشتراك' : 'Cancel subscription request')}</button>
+      {['CHECKING','AWAITING_PAYMENT','MANUAL_REVIEW'].includes(status.state) && <p className="text-xs leading-6 text-[var(--muted-foreground)]">{ar ? 'نتحقق من حالة الدفع أولًا. لا يُلغى سداد مؤكد، ولا تُفتح عملية إضافية أثناء وجود دفعة قيد المعالجة.' : 'Payment is checked first. Confirmed or processing payments cannot be canceled here.'}</p>}
+    </div>}
     {['CHECKING', 'AWAITING_PAYMENT', 'MANUAL_REVIEW'].includes(status.state) && <button type="button" disabled={checking} onClick={check} className="min-h-11 w-full rounded-xl border border-[var(--border)] p-3 text-sm font-bold disabled:opacity-50">{checking ? (ar ? 'جارٍ تحديث الحالة…' : 'Updating…') : (ar ? 'تحديث حالة العملية' : 'Refresh payment status')}</button>}
     {status.needsReview && <Link href={`/dashboard/support?category=SUBSCRIPTION&request=${encodeURIComponent(requestId)}`} className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)]">{ar ? 'التواصل مع الدعم' : 'Contact support'}</Link>}
     {error && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900">{error}</p>}

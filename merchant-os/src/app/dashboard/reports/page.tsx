@@ -7,6 +7,7 @@ import { StatusChart } from './_components/status-chart';
 import { HoursChart } from './_components/hours-chart';
 import { ProductsChart } from './_components/products-chart';
 import { SEGMENT_CONFIG } from '@/modules/crm/types';
+import { getMerchantPlanSnapshot } from '@/modules/merchant-subscriptions';
 import Link from 'next/link';
 import type { DateRange } from '@/modules/reports/types';
 import { dictionaries, DEFAULT_LOCALE, LOCALE_COOKIE, type Locale, type Dictionary } from '@/lib/i18n/translations';
@@ -34,6 +35,8 @@ export default async function ReportsPage({
   const locale = (cookieStore.get(LOCALE_COOKIE)?.value as Locale | undefined) ?? DEFAULT_LOCALE;
   const dict: Dictionary = dictionaries[locale];
   const t = dict.reportsPage;
+  const plan = await getMerchantPlanSnapshot(session.user.merchantId);
+  if (!plan.entitlements.advancedAnalytics) return <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-7"><h1 className="text-2xl font-black">{locale === 'en' ? 'Advanced analytics' : 'التحليلات المتقدمة'}</h1><p>{locale === 'en' ? 'This feature is not enabled for your store. View your plan or contact WASLA.' : 'هذه الميزة غير مفعلة لمتجرك. راجع باقتك أو تواصل مع إدارة وصلة.'}</p><Link href="/dashboard/subscription" className="inline-flex min-h-11 items-center font-bold text-[var(--primary)]">{locale === 'en' ? 'View plans' : 'عرض الباقات'}</Link></div>;
 
   const RANGES: { value: DateRange; label: string }[] = [
     { value: 'today', label: t.ranges.today },

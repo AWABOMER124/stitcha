@@ -14,7 +14,7 @@ const limitLabels: Record<(typeof PLAN_LIMIT_FIELDS)[number], string> = {
 const flagLabels: Record<(typeof PLAN_BOOLEAN_FIELDS)[number], string> = {
   assistedSales: 'المبيعات الخاصة وروابط الدفع',
   customDomain: 'دومين خاص', removeBranding: 'إزالة علامة وصلة', advancedAnalytics: 'تحليلات متقدمة',
-  crmAutomation: 'أتمتة CRM', dataExport: 'تصدير البيانات', apiAccess: 'الوصول إلى API', whatsappAiAgent: 'وكيل واتساب AI',
+  crmAutomation: 'أتمتة CRM', dataExport: 'تصدير البيانات', whatsappAiAgent: 'وكيل واتساب AI',
 };
 
 export interface EditablePlan {
