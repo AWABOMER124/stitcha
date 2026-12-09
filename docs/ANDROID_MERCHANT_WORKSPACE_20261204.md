@@ -32,3 +32,13 @@ The internal build can now produce an explicitly unsigned owner-signing candidat
 ## Typeface provenance
 
 Alexandria is bundled from the Google Fonts repository with its SIL Open Font License in assets/fonts/OFL-Alexandria.txt. It is loaded from the app bundle rather than fetched at runtime.
+
+## Verification update — 9 December 2026
+
+Source 899d65e passed CI run 47423414826 (652 unit tests, 109 database integration tests, two optional provider skips) and Android run 47423414364 (19 business tests, analysis, native APK and release AAB compilation). Isolated mobile-sized visual acceptance covered Arabic/English, light/dark mode, persistent preferences, dashboard, navigation, inactive product creation, inventory adjustment, storefront saving and finance viewing. These checks used synthetic data only.
+
+The 1.1.0 (2) candidate was signed on the owner host with the existing upload certificate. JAR signature verification, compiled manifest and native library audits passed; every application payload entry matched the unsigned CI candidate. Signed AAB SHA-256: 828bd77ded079645286780d0b4e843a6efef397e89257bd14dfa29748025b53c. Private signing material was not persisted unencrypted or sent to CI. The AAB has been uploaded to a Play internal release draft; rollout still waits for backend deployment.
+
+Production fixes from ff42b43 were merged into the workspace branch without changing Android source. The combined CI passed Flutter but stopped at the production dependency audit: unzipper <=0.12.3 was affected by GHSA-2756-j7rr-9464. Pin its patched 0.12.4 release through an override, preserving ExcelJS, and verify an Arabic/numeric XLSX round trip in addition to the existing export tests. Full combined CI must pass before merging and deploying.
+
+Physical-device gallery selection, carrier PDF printing and performance acceptance remain to be repeated on the installed update; browser and build checks do not substitute for those checks. This record does not claim public Play approval or completion of all advanced website functions.
