@@ -15,6 +15,8 @@ import { paymentProviderForMarket } from '@/services/payment-gateways/market-pol
 import { getMerchantPlanSnapshot } from '@/modules/merchant-subscriptions/merchant-subscriptions.service';
 import { FREE_PLAN_CODE } from '@/modules/merchant-subscriptions/entitlements';
 import { hasOnlineSalesTrial } from '@/modules/merchant-subscriptions/sales-trial';
+import { requireAvailableOffer } from '@/modules/merchant-subscriptions/offer-policy';
+import { completeStripeOfferCheckout, refundStripeOfferPayment } from '@/modules/merchant-subscriptions/offer-payments.service';
 
 const PROVIDER = 'stripe';
 
@@ -138,6 +140,7 @@ export async function createSubscriptionStripeCheckout(input: {
   if (existing) throw new ConflictError('توجد عملية دفع قيد المتابعة. حدّث حالة الاشتراك.');
   const attempt = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM merchants WHERE id = ${input.merchantId} FOR UPDATE`;
+    await requireAvailableOffer(tx, request.offerId, input.merchantId);
     if (!await tx.merchantPlanChangeRequest.findFirst({ where: { id: request.id, merchantId: input.merchantId, status: { in: ['PENDING', 'CONTACTED'] } } })) throw new ConflictError('تغير اختيار الباقة. افتح إتمام الاشتراك من الباقة الجديدة.');
     const blocked = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId: input.merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } });
     const manual = await tx.merchantSubscriptionPayment.findFirst({ where: { merchantId: input.merchantId, provider: 'manual', status: 'PENDING' } });
@@ -146,7 +149,7 @@ export async function createSubscriptionStripeCheckout(input: {
   });
   try {
   const result = await createStripeGatewayFromEnv().createCheckoutSession({
-    mode: 'subscription',
+    mode: request.offerId ? 'payment' : 'subscription',
     recurringInterval: quote.billingInterval === 'YEARLY' ? 'year' : 'month',
     internalReference: request.id,
     idempotencyKey: `wasla-subscription-${request.id}`,
@@ -157,7 +160,7 @@ export async function createSubscriptionStripeCheckout(input: {
     successUrl: `${input.origin}/dashboard/subscription/checkout?request=${request.id}&payment=returned`,
     cancelUrl: `${input.origin}/dashboard/subscription/checkout?request=${request.id}&payment=cancelled`,
     metadata: {
-      kind: 'SUBSCRIPTION',
+      kind: request.offerId ? 'SUBSCRIPTION_OFFER' : 'SUBSCRIPTION',
       merchant_id: input.merchantId,
       plan_change_request_id: request.id,
     },
@@ -230,7 +233,7 @@ export async function processStripeWebhook(rawBody: string, signature: string | 
   try {
     const object = event.data.object;
     let processed = false;
-    if (event.type === 'checkout.session.completed') processed = await processCompletedCheckout(object, gateway);
+    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') processed = await processCompletedCheckout(object, gateway);
     else if (event.type === 'account.updated') processed = await processConnectedAccountUpdate(object);
     else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') processed = await processSubscriptionUpdate(object, event.type);
     else if (event.type === 'invoice.payment_succeeded' || event.type === 'invoice.payment_failed') processed = await processInvoiceUpdate(object, gateway, event.type);
@@ -253,6 +256,7 @@ async function processCompletedCheckout(object: Record<string, unknown>, gateway
   const metadata = readMetadata(object.metadata);
   if (object.payment_status !== 'paid') return false;
   if (metadata.kind === 'ORDER') return completeOrderPayment(object, metadata, gateway);
+  if (metadata.kind === 'SUBSCRIPTION_OFFER') return completeStripeOfferCheckout(object);
   if (metadata.kind !== 'SUBSCRIPTION') return false;
   const subscriptionId = typeof object.subscription === 'string' ? object.subscription : '';
   if (!subscriptionId) throw new ValidationError('Stripe checkout has no subscription');
@@ -496,6 +500,7 @@ async function processRefund(object: Record<string, unknown>, eventId: string) {
   if (object.refunded !== true) return false;
   const paymentIntentId = typeof object.payment_intent === 'string' ? object.payment_intent : '';
   if (!paymentIntentId) return false;
+  if (await refundStripeOfferPayment(object, eventId)) return true;
   return recordRefundEntry({ eventId, paymentIntentId });
 }
 

@@ -1222,6 +1222,7 @@ model Merchant {
   customDomains                  MerchantDomain[]
   affiliateIdentityVerifications StoreAffiliateIdentityVerification[]
   subscriptionEvents             MerchantSubscriptionEvent[]
+  subscriptionOffers             MerchantSubscriptionOffer[]
   affiliatePayoutProfiles        StoreAffiliatePayoutProfile[]
   marketerApplications           MarketerApplication[]
   onlineSettlementEntries        MerchantSettlementEntry[]
@@ -1931,6 +1932,7 @@ model MerchantPlan {
 
   subscriptions  MerchantSubscription[]
   changeRequests MerchantPlanChangeRequest[]
+  subscriptionOffers MerchantSubscriptionOffer[]
   payments       MerchantSubscriptionPayment[]
 
   @@index([isActive, sortOrder])
@@ -2069,6 +2071,7 @@ model MerchantPlanChangeRequest {
   billingInterval SubscriptionBillingInterval @default(MONTHLY)
   quotedAmount Decimal? @db.Decimal(10, 2)
   quotedCurrency String?
+  offerId      String?
   createdAt    DateTime                        @default(now())
   updatedAt    DateTime                        @updatedAt
   resolvedAt   DateTime?
@@ -2076,10 +2079,35 @@ model MerchantPlanChangeRequest {
   merchant   Merchant                      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
   targetPlan MerchantPlan                  @relation(fields: [targetPlanId], references: [id], onDelete: Restrict)
   payments   MerchantSubscriptionPayment[]
+  offer      MerchantSubscriptionOffer? @relation(fields: [offerId], references: [id], onDelete: Restrict)
 
   @@index([merchantId, status])
   @@index([status, createdAt])
+  @@index([offerId])
   @@map("merchant_plan_change_requests")
+}
+
+/// One merchant, one fixed-price prepaid period, one successful redemption.
+/// Only a SHA-256 hash of the unguessable link token is stored.
+model MerchantSubscriptionOffer {
+  id                String @id @default(cuid())
+  merchantId        String
+  planId            String
+  amount            Decimal @db.Decimal(10, 2)
+  currency          String
+  billingInterval   SubscriptionBillingInterval
+  tokenHash         String @unique
+  expiresAt         DateTime
+  redeemedAt        DateTime?
+  redeemedRequestId String?
+  revokedAt         DateTime?
+  createdById       String
+  createdAt         DateTime @default(now())
+  merchant          Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  plan              MerchantPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  requests          MerchantPlanChangeRequest[]
+  @@index([merchantId, createdAt])
+  @@map("merchant_subscription_offers")
 }
 
 model PlatformPaymentAccount {

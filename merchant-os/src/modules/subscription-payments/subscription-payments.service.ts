@@ -6,6 +6,7 @@ import { isPlatformRole } from '@/lib/platform-permissions';
 import { evaluateMerchantReferralInTransaction } from '@/modules/merchant-referrals/merchant-referrals.service';
 import { evaluateMarketerReferralInTransaction } from '@/modules/marketer-referrals/marketer-referrals.service';
 import { planRequestQuote } from '@/modules/merchant-subscriptions/market-pricing';
+import { requireAvailableOffer, redeemSubscriptionOffer } from '@/modules/merchant-subscriptions/offer-policy';
 
 export type PlatformPaymentAccountInput = {
   channel: 'BANKAK' | 'MYCASHY' | 'OTHER';
@@ -142,6 +143,7 @@ export async function submitManualSubscriptionPayment(merchantId: string, input:
     return await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM merchants WHERE id = ${merchantId} FOR UPDATE`;
       if (!await tx.merchantPlanChangeRequest.findFirst({ where: { id: changeRequest.id, merchantId, status: { in: ['PENDING', 'CONTACTED'] } } })) throw new ConflictError('تغير اختيار الباقة. افتح إتمام الاشتراك من الباقة الجديدة.');
+      await requireAvailableOffer(tx, changeRequest.offerId, merchantId);
       const busy = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } });
       const duplicate = await tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, OR: [{ status: 'PENDING' }, { planChangeRequestId: changeRequest.id, status: 'VERIFIED' }] } });
       if (busy || duplicate) throw new ConflictError('توجد عملية سداد قيد المتابعة. انتظر نتيجتها قبل التحويل.');
@@ -199,6 +201,7 @@ export async function reviewSubscriptionPayment(paymentId: string, reviewerId: s
     await tx.$queryRaw`SELECT id FROM merchants WHERE id = ${payment.merchantId} FOR UPDATE`;
     const request = payment.planChangeRequestId ? await tx.merchantPlanChangeRequest.findUnique({ where: { id: payment.planChangeRequestId } }) : null;
     if (request && !['PENDING', 'CONTACTED'].includes(request.status)) throw new ConflictError('طلب الباقة تمت معالجته بالفعل.');
+    if (request) await redeemSubscriptionOffer(tx, request);
     const current = await tx.merchantSubscription.findUnique({ where: { merchantId: payment.merchantId } });
     if (current?.externalSubscriptionId && current.status !== 'CANCELLED') throw new ConflictError('راجع الاشتراك الإلكتروني القائم قبل تفعيل التحويل.');
     const interval = request?.billingInterval ?? 'MONTHLY';

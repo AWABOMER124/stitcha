@@ -1,6 +1,7 @@
 import * as repo from '../repositories/crm.repository';
 import type { UpdateCustomerInput, CreatePromoCodeInput, UpdateLoyaltyConfigInput } from '../schemas/crm.schemas';
 import type { CustomerSegment } from '@prisma/client';
+import { requireMerchantEntitlement } from '@/modules/merchant-subscriptions/merchant-subscriptions.service';
 
 export async function getAllCustomers(merchantId: string, segment?: CustomerSegment) {
   return repo.findAllCustomers(merchantId, segment);
@@ -48,13 +49,16 @@ export async function validatePromo(merchantId: string, code: string, orderAmoun
 }
 
 export async function getLoyaltyConfig(merchantId: string) {
+  await requireMerchantEntitlement(merchantId, 'crmAutomation', 'إدارة الولاء غير مفعلة لمتجرك. راجع الباقة أو تواصل مع وصلة.');
   return repo.getLoyaltyConfig(merchantId);
 }
 
 export async function updateLoyaltyConfig(merchantId: string, input: UpdateLoyaltyConfigInput) {
+  await requireMerchantEntitlement(merchantId, 'crmAutomation', 'إدارة الولاء غير مفعلة لمتجرك. راجع الباقة أو تواصل مع وصلة.');
   return repo.upsertLoyaltyConfig(merchantId, input);
 }
 
 export async function getLoyaltyLeaderboard(merchantId: string) {
+  await requireMerchantEntitlement(merchantId, 'crmAutomation', 'إدارة الولاء غير مفعلة لمتجرك. راجع الباقة أو تواصل مع وصلة.');
   return repo.getLoyaltyLeaderboard(merchantId);
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useLocale } from "@/lib/i18n/context";
+import { subscriptionOfferReturnPath } from '@/lib/auth/subscription-return';
 
 export default function LoginPage() {
   const { dict } = useLocale();
@@ -33,6 +34,8 @@ export default function LoginPage() {
         const res = await fetch("/api/auth/session");
         const session = await res.json();
         const role = session?.user?.role as string | undefined;
+        const offerReturn = subscriptionOfferReturnPath(new URLSearchParams(window.location.search).get('callbackUrl'), role);
+        if (offerReturn) { router.replace(offerReturn); return; }
         if (role?.startsWith("PLATFORM_")) {
           router.replace("/admin");
         } else if (role === "DISTRIBUTOR_OWNER" || role === "DISTRIBUTOR_ADMIN") {

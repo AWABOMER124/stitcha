@@ -2,6 +2,14 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/config';
 import { getMerchantSubscriptionMarket } from '@/modules/merchant-subscriptions/merchant-subscriptions.service';
 import { detectedPricingMarket, PRICING_MARKET_COOKIE, selectPricingMarket, validPricingMarket } from '@/lib/pricing/visitor-market';
+import { cookies } from 'next/headers';
+
+export async function GET(request: Request) {
+  const session = await auth();
+  const account = session?.user?.merchantId ? await getMerchantSubscriptionMarket(session.user.merchantId) : null;
+  const selection = selectPricingMarket(account, detectedPricingMarket(request.headers), (await cookies()).get(PRICING_MARKET_COOKIE)?.value);
+  return NextResponse.json(selection, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie, X-Real-IP' } });
+}
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');

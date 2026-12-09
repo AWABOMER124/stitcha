@@ -6,6 +6,28 @@ import { PLATFORM_PERMISSIONS, requirePlatformPermission } from '@/lib/platform-
 import type { ActionResult } from '@/lib/types';
 import { updateAdminMerchantPlan, updateMerchantEntitlementOverrides } from './admin-plan.service';
 import { PLAN_BOOLEAN_FIELDS, PLAN_LIMIT_FIELDS } from './plan-fields';
+import { grantMerchantPlan, createSubscriptionOffer } from './admin-subscriptions.service';
+import { getPublicOrigin } from '@/lib/public-origin';
+
+export async function grantMerchantPlanAction(_previous: ActionResult<{ endsAt: string }> | undefined, form: FormData): Promise<ActionResult<{ endsAt: string }>> {
+  try {
+    const actor = await requirePlatformPermission(PLATFORM_PERMISSIONS.SUBSCRIPTIONS_MANAGE);
+    const merchantId = String(form.get('merchantId') ?? '');
+    const data = await grantMerchantPlan({ merchantId, planId: form.get('planId'), days: form.get('days'), reason: form.get('reason'), clearOverrides: form.get('clearOverrides') === 'on' }, actor.id);
+    revalidatePath(`/admin/merchants/${merchantId}`); revalidatePath('/dashboard', 'layout');
+    return { success: true, data };
+  } catch (error) { return handleActionError(error); }
+}
+
+export async function createSubscriptionOfferAction(_previous: ActionResult<{ url: string }> | undefined, form: FormData): Promise<ActionResult<{ url: string }>> {
+  try {
+    const actor = await requirePlatformPermission(PLATFORM_PERMISSIONS.SUBSCRIPTIONS_MANAGE);
+    const merchantId = String(form.get('merchantId') ?? '');
+    const result = await createSubscriptionOffer({ merchantId, planId: form.get('planId'), amount: form.get('amount'), billingInterval: form.get('billingInterval'), validDays: form.get('validDays') }, actor.id);
+    revalidatePath(`/admin/merchants/${merchantId}`);
+    return { success: true, data: { url: (await getPublicOrigin()) + result.path } };
+  } catch (error) { return handleActionError(error); }
+}
 
 export async function updateMerchantPlanAction(
   _previous: ActionResult<{ code: string }> | undefined,
@@ -29,6 +51,7 @@ export async function updateMerchantPlanAction(
     });
     revalidatePath('/admin/plans');
     revalidatePath('/dashboard/subscription');
+    revalidatePath('/dashboard', 'layout');
     revalidatePath('/');
     return { success: true, data: { code } };
   } catch (error) {
@@ -51,6 +74,7 @@ export async function updateMerchantEntitlementOverridesAction(
     });
     revalidatePath(`/admin/merchants/${merchantId}`);
     revalidatePath('/dashboard/subscription');
+    revalidatePath('/dashboard', 'layout');
     return { success: true, data: { merchantId } };
   } catch (error) {
     return handleActionError(error);

@@ -5,12 +5,15 @@ import { getLoyaltyConfigAction, getLoyaltyLeaderboardAction } from '@/modules/c
 import { dictionaries, DEFAULT_LOCALE, LOCALE_COOKIE, type Locale } from '@/lib/i18n/translations';
 import { LoyaltyClient, type LoyaltyConfig, type LoyaltyLeaderboardEntry } from './_client';
 import Link from 'next/link';
+import { getMerchantPlanSnapshot } from '@/modules/merchant-subscriptions';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LoyaltyPage() {
   const session = await auth();
   if (!session?.user?.merchantId) redirect('/login');
+  const plan = await getMerchantPlanSnapshot(session.user.merchantId);
+  if (!plan.entitlements.crmAutomation) return <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-7"><h1 className="text-2xl font-black">إدارة ولاء العملاء</h1><p>هذه الميزة غير مفعلة لمتجرك. راجع باقتك أو تواصل مع إدارة وصلة.</p><Link href="/dashboard/subscription" className="inline-flex min-h-11 items-center font-bold text-[var(--primary)]">عرض الباقات</Link></div>;
 
   const [configRes, leaderboardRes, cookieStore] = await Promise.all([
     getLoyaltyConfigAction(),

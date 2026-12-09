@@ -135,6 +135,26 @@ export class PaymobGateway {
     } catch { throw new BusinessRuleError('تعذر تحديث حالة الدفع مؤقتًا.'); }
   }
 
+  /** Authenticated order state complements transaction inquiry when no card
+   * transaction was ever created. Never log the token-bearing request URL. */
+  async retrieveOrder(orderId: string): Promise<Record<string, unknown>> {
+    if (!this.status().configured || !/^\d{1,30}$/.test(orderId)) throw new ValidationError('Invalid payment reference');
+    try {
+      const authResponse = await this.fetcher(`${PAYMOB_SA_ORIGIN}/api/auth/tokens`, {
+        method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ api_key: this.config.apiKey }),
+      });
+      if (!authResponse.ok) throw new Error('auth');
+      const auth = await authResponse.json() as { token?: string };
+      if (!auth.token) throw new Error('auth');
+      const url = new URL(`/api/ecommerce/orders/${orderId}`, PAYMOB_SA_ORIGIN);
+      url.searchParams.set('token', auth.token);
+      const response = await this.fetcher(url, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error('order');
+      return await response.json() as Record<string, unknown>;
+    } catch { throw new BusinessRuleError('تعذر التحقق من انتهاء جلسة الدفع. حاول تحديث الحالة.'); }
+  }
+
   private requireReady() {
     const status = this.status();
     if (!status.enabled || !status.configured) throw new BusinessRuleError('الدفع عبر Paymob غير متاح حاليًا.');
