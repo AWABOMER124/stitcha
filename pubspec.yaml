@@ -1,7 +1,7 @@
 name: wassalk_app
 description: "A multi-vendor delivery application for Sudan."
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.1.0+3
 
 environment:
   sdk: '>=3.2.0 <4.0.0'

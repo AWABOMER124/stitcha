@@ -70,4 +70,24 @@ void main() {
     expect(r.writes.single['price'],49.5);expect(r.writes.single['categoryId'],'category-one');expect(r.writes.single['path'],'products');
     expect(tester.takeException(),isNull); c.dispose();controller.dispose();
   });
+  for (final path in ['products', 'customers']) {
+    testWidgets('editing $path explicitly clears an existing optional value', (tester) async {
+      tester.view.physicalSize=const Size(390,844); tester.view.devicePixelRatio=1;
+      addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
+      final r=WorkspaceRepository(), controller=BusinessController(WorkspaceRepository());
+      final c=BusinessController(r); await c.login('employee','correct'); c.choose(owner);
+      final product=path=='products', field=product?'compareAtPrice':'email';
+      final item=<String,dynamic>{'id':'existing','name':'Existing record', if(product) ...{'price':25,'compareAtPrice':40,'categoryId':'category-one','images':<String>[]} else ...{'phone':'0500000000','email':'old@example.test'}};
+      await tester.pumpWidget(MaterialApp(locale:const Locale('ar'),supportedLocales:const [Locale('ar'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,home:BusinessEditor(controller:c,path:path,item:item)));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(product?3:2),'');
+      tester.testTextInput.hide(); await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('حفظ'),200,scrollable:find.byType(Scrollable).first);
+      await tester.tap(find.text('حفظ')); await tester.pumpAndSettle();
+      expect(r.writes.single['path'],'$path/existing');
+      expect(r.writes.single.containsKey(field),isTrue); expect(r.writes.single[field],isNull);
+      expect(tester.takeException(),isNull);
+      await tester.pumpWidget(const SizedBox()); c.dispose(); controller.dispose();
+    });
+  }
 }

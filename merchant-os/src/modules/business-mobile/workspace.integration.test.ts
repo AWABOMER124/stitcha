@@ -48,6 +48,18 @@ describe('Native merchant workspace isolation and writes', () => {
     await expect(workspaceWrite(foreign, userId, 'inventory/adjust', { productId, quantity: 1, reason: 'Foreign stock attempt', requestKey: '3'.repeat(32) })).rejects.toThrow();
     expect(await prisma.stockMovement.count({ where: { inventoryItem: { productId } } })).toBe(1);
   });
+  it('distinguishes omitted optional values from explicitly cleared product prices and customer emails', async () => {
+    await workspaceWrite(owner, userId, 'products/' + productId, { compareAtPrice: 40 });
+    await workspaceWrite(owner, userId, 'products/' + productId, { description: 'Preserve optional price' });
+    expect(Number((await prisma.product.findUniqueOrThrow({ where: { id: productId } })).compareAtPrice)).toBe(40);
+    await workspaceWrite(owner, userId, 'products/' + productId, { compareAtPrice: null });
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: productId } })).compareAtPrice).toBeNull();
+    const customer = await workspaceWrite(owner, userId, 'customers', { name: 'Synthetic customer', phone: suffix, email: 'synthetic@example.test' }) as { id: string };
+    await workspaceWrite(owner, userId, 'customers/' + customer.id, { notes: 'Preserve optional email' });
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })).email).toBe('synthetic@example.test');
+    await workspaceWrite(owner, userId, 'customers/' + customer.id, { email: null });
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })).email).toBeNull();
+  });
   it('preserves custom storefront fields while changing colors and exposes only safe settings', async () => {
     await prisma.storefrontSettings.create({ data: { merchantId: owner.merchantId!, theme: { heroTitle: 'Preserved hero', hiddenSections: ['testimonials'] } } });
     await workspaceWrite(owner, userId, 'storefront', { welcomeText: 'Welcome', isOpen: true, deliveryEnabled: true, pickupEnabled: false, minimumOrderAmount: 10, primaryColor: '#123456', accentColor: '#654321' });

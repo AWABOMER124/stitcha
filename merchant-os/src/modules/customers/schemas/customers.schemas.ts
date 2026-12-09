@@ -13,7 +13,9 @@ export const createCustomerSchema = z.object({
 });
 
 /** Schema for updating a customer */
-export const updateCustomerSchema = createCustomerSchema.partial();
+export const updateCustomerSchema = createCustomerSchema.extend({
+  email: z.string().email().nullable().optional(),
+}).partial();
 
 /** Schema for adding a customer address */
 export const createAddressSchema = z.object({

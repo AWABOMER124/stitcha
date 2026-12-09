@@ -207,7 +207,10 @@ class _BusinessEditorState extends State<BusinessEditor> {
     final data = <String,dynamic>{};
     for (final entry in fields.entries) {
       final value = entry.value.text.trim();
-      if ((entry.key == 'email' || entry.key == 'compareAtPrice') && value.isEmpty) continue;
+      if ((entry.key == 'email' || entry.key == 'compareAtPrice') && value.isEmpty) {
+        if (widget.item != null) data[entry.key] = null;
+        continue;
+      }
       data[entry.key] = number(entry.key) ? num.parse(value) : value;
     }
     for (final key in booleans.keys) { data[key] = values[key]; }
