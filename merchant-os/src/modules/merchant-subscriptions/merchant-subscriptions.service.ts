@@ -139,10 +139,8 @@ export async function requestPlanChange(
   let created = false;
   const request = await prisma.$transaction(async tx => {
   await tx.$queryRaw`SELECT id FROM merchants WHERE id = ${merchantId} FOR UPDATE`;
-  const [attempt, payment] = await Promise.all([
-    tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } }),
-    tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, status: 'PENDING' } }),
-  ]);
+  const attempt = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } });
+  const payment = await tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, status: 'PENDING' } });
   const paymentRequestId = attempt?.referenceId ?? payment?.planChangeRequestId;
   if (attempt || payment) {
     const locked = paymentRequestId ? await tx.merchantPlanChangeRequest.findFirst({ where: { id: paymentRequestId, merchantId }, include: { targetPlan: { select: { code: true, name: true } } } }) : null;

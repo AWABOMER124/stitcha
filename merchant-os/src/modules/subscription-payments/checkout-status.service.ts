@@ -52,12 +52,10 @@ export async function retrySubscriptionCheckout(merchantId: string, requestId: s
     await tx.$queryRaw`SELECT id FROM merchants WHERE id = ${merchantId} FOR UPDATE`;
     const request = await tx.merchantPlanChangeRequest.findFirst({ where: { id: requestId, merchantId }, include: { targetPlan: true } });
     if (!request) throw new NotFoundError('Subscription request');
-    const [attempt, payment, unresolved, manual] = await Promise.all([
-      tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', referenceId: requestId } }),
-      tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, planChangeRequestId: requestId }, orderBy: { createdAt: 'desc' } }),
-      tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } }),
-      tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, status: 'PENDING' } }),
-    ]);
+    const attempt = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', referenceId: requestId } });
+    const payment = await tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, planChangeRequestId: requestId }, orderBy: { createdAt: 'desc' } });
+    const unresolved = await tx.onlineCheckoutAttempt.findFirst({ where: { merchantId, purpose: 'SUBSCRIPTION', status: { in: ['CREATING', 'READY', 'DECLINED', 'UNKNOWN'] } } });
+    const manual = await tx.merchantSubscriptionPayment.findFirst({ where: { merchantId, status: 'PENDING' } });
     if (unresolved || manual || payment?.status === 'VERIFIED' || !['PENDING', 'CONTACTED'].includes(request.status)
       || !(payment?.status === 'REJECTED' || attempt && ['FAILED', 'EXPIRED'].includes(attempt.status))) throw new ConflictError('نتيجة الدفع لم تتأكد بعد. لا تبدأ عملية أخرى.');
     await tx.merchantPlanChangeRequest.update({ where: { id: request.id }, data: { status: 'REJECTED', requestKey: null, resolvedAt: new Date() } });

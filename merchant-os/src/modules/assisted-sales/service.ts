@@ -71,10 +71,8 @@ export async function saveQuote(auth: AuthContext, input: unknown, id?: string, 
     const current = id ? await tx.salesQuote.findFirst({ where: { id, merchantId: auth.merchantId } }) : null;
     if (id && (!current || (!access.canViewAll && current.createdById !== auth.userId))) throw new NotFoundError('العرض');
     if (current && (current.orderId || current.status === 'CANCELLED' || current.version !== version)) throw new ConflictError('العرض تغير أو بدأ إتمامه؛ حدّث الصفحة.');
-    const [products, merchant] = await Promise.all([
-      tx.product.findMany({ where: { merchantId: auth.merchantId, isActive: true, id: { in: data.items.map(i => i.productId) } } }),
-      tx.merchant.findUniqueOrThrow({ where: { id: auth.merchantId }, select: { currency: true } }),
-    ]);
+    const products = await tx.product.findMany({ where: { merchantId: auth.merchantId, isActive: true, id: { in: data.items.map(i => i.productId) } } });
+    const merchant = await tx.merchant.findUniqueOrThrow({ where: { id: auth.merchantId }, select: { currency: true } });
     if (products.length !== data.items.length) throw new BusinessRuleError('أحد المنتجات لم يعد متاحًا.');
     const items: QuoteItem[] = data.items.map(i => {
       const p = products.find(p => p.id === i.productId)!;
