@@ -1,7 +1,7 @@
 name: wassalk_app
 description: "A multi-vendor delivery application for Sudan."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+3
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -59,6 +59,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  fonts:
+    - family: WaslaSans
+      fonts:
+        - asset: assets/fonts/Alexandria.ttf
   # assets:
   #   - assets/images/
   #   - assets/icons/

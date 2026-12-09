@@ -51,13 +51,19 @@ val businessKeyAlias = providers.environmentVariable("WASLA_BUSINESS_KEY_ALIAS")
 val businessKeyPassword = providers.environmentVariable("WASLA_BUSINESS_KEY_PASSWORD").orNull
 val businessSigningReady = businessUploadStore?.isFile == true &&
     !businessStorePassword.isNullOrBlank() && !businessKeyAlias.isNullOrBlank() && !businessKeyPassword.isNullOrBlank()
+// An explicitly marked unsigned candidate is signed only on the owner's host.
+// Normal Play builds still fail closed without their upload signing configuration.
+val businessUnsignedCandidate = providers.environmentVariable("WASLA_BUSINESS_UNSIGNED_CANDIDATE").orNull == "true"
+if (businessUnsignedCandidate && listOf(businessUploadStore, businessStorePassword, businessKeyAlias, businessKeyPassword).any { it != null }) {
+    throw GradleException("Unsigned candidate builds must never receive private signing material.")
+}
 fun validateBusinessRelease() {
     val apiBase = dartDefinitions.firstOrNull { it.startsWith("BUSINESS_API_BASE_URL=") }?.substringAfter("=")
     val api = runCatching { URI(apiBase.orEmpty()) }.getOrNull()
     if (api == null || api.scheme != "https" || api.host.isNullOrBlank() || api.userInfo != null || api.query != null || api.fragment != null || api.path != "/api/business/") {
         throw GradleException("Business Play releases require an explicit trusted HTTPS BUSINESS_API_BASE_URL ending in /api/business/.")
     }
-    if (!businessSigningReady) throw GradleException("Business Play releases require the private WASLA_BUSINESS upload keystore and signing environment variables. Debug signing is never used for business release.")
+    if (!businessSigningReady && !businessUnsignedCandidate) throw GradleException("Business Play releases require the private WASLA_BUSINESS upload keystore and signing environment variables. Debug signing is never used for business release.")
 }
 if (isReleaseBuild && isBusinessBuild) validateBusinessRelease()
 tasks.configureEach {

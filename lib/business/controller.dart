@@ -58,6 +58,13 @@ class BusinessController extends ChangeNotifier {
     if (generation != _generation || !identical(context, selected)) throw const BusinessFailure('تم تغيير جهة العمل.');
     return result;
   }
+  Future<String> uploadImage(Uint8List bytes) async {
+    final selected = context, generation = _generation;
+    if (selected == null) throw const BusinessFailure('اختر جهة العمل.');
+    final result = await repository.uploadImage(bytes, selected);
+    if (generation != _generation || !identical(context, selected)) throw const BusinessFailure('تم تغيير جهة العمل.');
+    return result;
+  }
   Future<Map<String, dynamic>> write(String path, Map<String, dynamic> body) async {
     final selected = context, generation = _generation;
     if (selected == null) throw const BusinessFailure('اختر جهة العمل.');

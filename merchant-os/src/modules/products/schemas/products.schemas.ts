@@ -44,7 +44,9 @@ export const createProductSchema = productFieldsSchema.superRefine((data, ctx) =
 /** Schema for updating a product */
 // Keep the update schema based on the unrefined object. Zod intentionally
 // disallows `.partial()` on schemas with refinements at module evaluation time.
-export const updateProductSchema = productFieldsSchema.partial().superRefine((data, ctx) => {
+export const updateProductSchema = productFieldsSchema.extend({
+  compareAtPrice: z.number().positive().nullable().optional(),
+}).partial().superRefine((data, ctx) => {
   if (data.itemType === 'SERVICE' && data.serviceProfile === null) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceProfile'], message: 'Service settings cannot be removed' });
   }
